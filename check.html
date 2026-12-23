@@ -1,0 +1,4 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Breakwater connection check</title><body style="font:18px/1.6 sans-serif;padding:30px"><h1>Connection check</h1><p id="o">Checking</p><script src="vendor/peerjs.min.js"></script><script>
+const o=document.getElementById('o'),say=t=>o.innerHTML+='<br>'+t,id='breakwater-check-'+Math.random().toString(36).slice(2,9),a=new Peer(id),t0=performance.now(),ms=()=>Math.round(performance.now()-t0)+' ms';
+a.on('open',()=>{say('Meeting service reached, '+ms());const b=new Peer();b.on('open',()=>{const c=b.connect(id,{reliable:true,serialization:'raw'});c.on('open',()=>{say('Direct connection open, '+ms());c.send('hello')});c.on('data',d=>say('Answer received: '+d+', '+ms()+'. Everything works.'))});b.on('error',e=>say('Second player error: '+e.type))});a.on('connection',c=>c.on('data',d=>c.send(d+' back')));a.on('error',e=>say('Error: '+e.type));
+</script></body></html>
