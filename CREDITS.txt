@@ -7,12 +7,12 @@ PUBLIC DOMAIN (CC0 1.0)
   OpenGameArt (opengameart.org) contributors: rifles, pistols, shotgun, open jeep and off-road car (by artie31, rebuilt), ambience and effects recordings
   FPS Asset Kit (github.com/petroulacl/fps-asset-kit): firearm and footstep recordings
   Mesh2Motion (github.com/Mesh2Motion/mesh2motion-app): rifle, falling and throwing animation clips
-  Quaternius Universal Animation Library (quaternius.com): knockdown and get-up animation clips
+  Quaternius Universal Animation Library (quaternius.com): knockdown, get-up, climbing, kneeling and floating animation clips
   Kenney Input Prompts (kenney.nl): keyboard and mouse prompts
 
 FREE FOR ANY USE
   Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion by Bruce Hahne: crouch walking, rifle stance,
-    lying down and getting up, running leap, standing jump, hard landing, picking up and searching.
+    lying down and getting up, running leap, standing jump, hard landing, picking up, searching, vaulting, rolling, boxing and swimming.
     The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
   NASA 3D Resources (github.com/nasa/NASA-3D-Resources): the SOFIA aircraft model, thinned and repainted as the transport jet.
     No NASA insignia is used, and NASA does not endorse this game.

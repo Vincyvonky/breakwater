@@ -24,4 +24,4 @@ export class Teams {
   }
 }
 // Nothing connected: every call the game makes to the network does nothing.
-export const OFF = { on: false, host: true, ev() { }, item() { }, took() { }, shot() { }, step() { }, stop() { }, left() { }, settled() { }, runs() { return true; } };
+export const OFF = { on: false, host: true, ev() { }, move() { }, item() { }, took() { }, shot() { }, step() { }, stop() { }, left() { }, settled() { }, runs() { return true; } };
