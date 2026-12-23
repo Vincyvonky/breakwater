@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breakwater: Signal Hill</title>
+<meta name="claude:search" content="Breakwater: Signal Hill is a third-person shooter that runs in the browser. Thirty players drop by parachute on an island, search houses for weapons, ride a motorbike or a jeep, and fight inside a closing circle until one is left. A second mode is a two and a half minute fight to hold a radio relay in the port of Porto Lume. Built with three.js and photo-scanned open assets.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/icons.css">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="-1"></canvas>
+
+<div id="hud" hidden>
+  <div id="arcs"></div>
+  <div id="x"><i></i><i></i><i></i><i></i></div>
+  <div id="hit"><i></i><i></i><i></i><i></i></div>
+  <div id="compass"><canvas></canvas></div>
+  <div id="relay"><b>2:30</b><span></span><div><i></i></div></div>
+  <div id="tr">
+    <div class="counts"><div id="alive"><b>30</b>Alive</div><div id="kills" hidden><b>0</b>Killed</div></div>
+    <div id="feed" aria-live="polite"></div>
+  </div>
+  <div id="msg"></div>
+  <div id="kill"></div>
+  <div id="note"></div>
+  <div id="storm" hidden>You are outside the play area</div>
+  <div id="prompt" hidden></div>
+  <div id="use" hidden><span></span><div><i></i></div></div>
+  <div id="mark" hidden><b></b></div>
+  <div id="keys"></div>
+  <div id="speed" hidden></div>
+  <div id="foot">
+    <div class="strip"><img id="ghelm" alt="Helmet"><em id="ghd"></em><i class="g g-vest" id="gvest"></i><em id="gvd"></em><div id="ammo" hidden><span></span><b>30</b><i>120</i></div><img id="gpose" alt=""></div>
+    <div id="hp"><i></i><b>100</b></div>
+  </div>
+  <div id="slots"></div>
+  <div id="br"><div id="kits"></div><div id="zone"><span></span><em></em><q></q></div><div id="mini"><canvas></canvas></div></div>
+</div>
+
+<div id="bigmap" hidden><canvas></canvas></div>
+<div id="bag" class="panel" hidden>
+  <section><h3>Vicinity</h3><div id="bnear"></div></section>
+  <section><h3>Inventory</h3><div id="bmine"></div></section>
+  <section class="w"><h3>Weapons</h3><div id="bguns"></div></section>
+  <button class="x" data-a="close"><i class="k k-tab"></i>Close</button>
+</div>
+
+<div id="touch" hidden>
+  <div class="stick"><i></i></div>
+  <button data-k="pause" class="tp">II</button><button data-k="bag" class="tb">Bag</button><button data-k="map" class="tm">Map</button>
+  <button data-k="use" class="tu">Use</button><button data-k="swap" class="ts">Swap</button><button data-k="reload" class="tr">Reload</button>
+  <button data-k="fire" class="tf">Fire</button><button data-k="aim" class="ta">Aim</button><button data-k="jump" class="tj">Jump</button><button data-k="crouch" class="tc">Crouch</button><button data-k="prone" class="tz">Prone</button><button data-k="view" class="tv">View</button><button data-k="band" class="th">Heal</button>
+</div>
+
+<main id="ui"></main>
+<div id="load"><div><h1>Breakwater</h1><p id="lt">Loading</p><div class="bar"><i></i></div></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
