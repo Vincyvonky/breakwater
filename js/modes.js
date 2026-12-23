@@ -13,18 +13,18 @@ export class Royale {
     const g = this.g, P = g.player; this.phase = 0; this.t = 0; this.shrinking = false; this.cur = { x: -240, z: -122, r: 372 }; this.from = { ...this.cur }; this.next = this.roll(this.cur, PH[0].r); this.dps = .5; this.t0 = g.time; this.warned = 0; this.fin = 0; this.was = false;
     if (g.net.on) { g.bag.reset(); g.weapons.setSlots([null, null, null]); g.net.setup(land); g.hud.msg('Pick a spot and land', 4); return; }
     P.reset(new V(land.x, 0, land.z), 0); g.drop.begin(new V(land.x + R(-10, 10), 0, land.z + R(-10, 10)), land.a ?? R(6.28));
-    g.bag.reset(); g.weapons.setSlots([null, null, null]); g.loot.scatter(); g.vehicles.scatter(8); if (g.duo) return this.pairs(land); const S = [...g.L.loot].sort(() => R() - .5), used = []; for (const s of S) { if (used.length >= 29) break; const d = Math.hypot(s.p.x - land.x, s.p.z - land.z); if (used.some(q => Math.hypot(q.x - s.p.x, q.z - s.p.z) < 13) || d < 26 || (d < 80 && used.filter(q => Math.hypot(q.x - land.x, q.z - land.z) < 80).length >= 3)) continue; const k = g.phys.snap(s.p.x, s.p.z, 10); if (k < 0) continue; const p = g.phys.pos(k); p.y = g.phys.base(p.x, p.z); used.push(p); g.bots.spawn(p, { armed: false, gearT: R(22, 58) }); }
+    g.bag.reset(); g.weapons.setSlots([null, null, null]); g.loot.scatter(); g.vehicles.scatter(8); if (g.duo) return this.pairs(land); const S = g.L.loot.filter(s => !s.far).sort(() => R() - .5), used = []; for (const s of S) { if (used.length >= 29) break; const d = Math.hypot(s.p.x - land.x, s.p.z - land.z); if (used.some(q => Math.hypot(q.x - s.p.x, q.z - s.p.z) < 13) || d < 26 || (d < 80 && used.filter(q => Math.hypot(q.x - land.x, q.z - land.z) < 80).length >= 3)) continue; const k = g.phys.snap(s.p.x, s.p.z, 10); if (k < 0) continue; const p = g.phys.pos(k); p.y = g.phys.base(p.x, p.z); used.push(p); g.bots.spawn(p, { armed: false, gearT: R(22, 58) }); }
     g.total = g.bots.list.length + 1; g.hud.msg('Pick a spot and land', 4);
   }
   // fifteen teams of two
   pairs(land) {
     const g = this.g, P = g.player, T = g.teams; P.id = 0; let id = 1; const mine = T.make(1); T.join(mine, P); const place = b => { b.id = id++; return b; };
-    { const b = place(g.bots.spawn(P.p.clone(), { armed: false, gearT: R(45, 70) })); b.hum = 1; T.join(mine, b); b.fly(9); }
+    { const b = place(g.bots.spawn(P.p.clone(), { armed: false, gearT: R(9, 14) })); b.hum = 1; T.join(mine, b); b.fly(9); }
     this.spread(14, [land], (p, q, n) => { const t = T.make(n + 2); for (const s of [p, q]) T.join(t, place(g.bots.spawn(s, { armed: false, gearT: R(22, 58) }))); }); g.total = 30; g.hud.msg('Pick a spot and land', 4);
   }
   // places for n pairs, spread over the island and not on top of where people come down
   spread(n, lands, f) {
-    const g = this.g, S = [...g.L.loot].sort(() => R() - .5), used = [], at = (x, z, r) => { const k = g.phys.snap(x, z, r); if (k < 0) return null; const p = g.phys.pos(k); p.y = g.phys.base(p.x, p.z); return p; }; let c = 0; for (const gap of [44, 30, 18, 8]) for (const s of S) {
+    const g = this.g, S = g.L.loot.filter(s => !s.far).sort(() => R() - .5), used = [], at = (x, z, r) => { const k = g.phys.snap(x, z, r); if (k < 0) return null; const p = g.phys.pos(k); p.y = g.phys.base(p.x, p.z); return p; }; let c = 0; for (const gap of [44, 30, 18, 8]) for (const s of S) {
       if (c >= n) return; if (used.some(q => Math.hypot(q.x - s.p.x, q.z - s.p.z) < gap) || lands.some(l => { const d = Math.hypot(s.p.x - l.x, s.p.z - l.z); return d < 34 || (d < 85 && used.filter(q => Math.hypot(q.x - l.x, q.z - l.z) < 85).length >= 2); })) continue; const p = at(s.p.x, s.p.z, 10); if (!p) continue; let q = null; for (const o of S) { const d = Math.hypot(o.p.x - p.x, o.p.z - p.z); if (d > 2.5 && d < 14) { q = at(o.p.x, o.p.z, 6); if (q && q.distanceTo(p) > 1.5) break; q = null; } } for (let i = 0; i < 12 && !q; i++) { const a = R(6.28); q = at(p.x + Math.cos(a) * R(2, 5), p.z + Math.sin(a) * R(2, 5), 4); if (q && q.distanceTo(p) < 1) q = null; } used.push(p); f(p, q || p.clone(), c++);
     }
   }

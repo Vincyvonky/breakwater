@@ -43,6 +43,8 @@ float gIn(vec3 q){vec3 e=min(q,vec3(1.,1.3,1.)-q);return smoothstep(0.,.05,min(e
 vec4 giL0(vec3 p){vec3 q=(p-uGMin)*uGInv;return mix(uGOut[0],texture(uG0,q),gIn(q));}
 vec3 giIrr(vec3 p,vec3 n){vec3 q=(p+n*uGStep*.62-uGMin)*uGInv;float k=gIn(q);vec4 a=mix(uGOut[0],texture(uG0,q),k);{float l=dot(a.rgb,vec3(.3,.6,.1));a.rgb=mix(vec3(l),a.rgb,.8)*(1.+1.9*exp(-l*13.))+vec3(.034,.033,.030)*exp(-l*9.);}vec3 d=mix(uGOut[1].xyz,texture(uG1,q).xyz,k);return (a.rgb*max(.14,1.+2.*dot(d,n))+vec3(.010,.0105,.011))*3.14159;}
 `;
+// last picture and its depth for reflections on water, and the rings on its surface
+export const WU = { uPC: { value: null }, uPD: { value: null }, uPVP: { value: new T.Matrix4() }, uSR: { value: 0 }, uRp: { value: Array.from({ length: 12 }, () => new T.Vector4(0, 0, 99, 0)) } };
 export function patch(m, o = {}) {
   if (m.userData.patched) return m; m.userData.patched = true;
   const prev = m.onBeforeCompile;
@@ -95,7 +97,7 @@ const rt = (w, h, o = {}) => new T.WebGLRenderTarget(w, h, { type: T.HalfFloatTy
 
 // px: most pixels in the finished picture. up: share of each side that is shaded per frame; the temporal pass rebuilds the rest.
 export const QUALITY = {
-  low: { dpr: 1, px: 1.3e6, up: .58, refl: 0, vol: 6, ao: 0, label: 'Low' },
+  low: { dpr: 1, px: 1.3e6, up: .58, refl: 0, vol: 6, ao: 0, ssr: 0, label: 'Low' },
   medium: { dpr: 1.25, px: 2.1e6, up: .64, refl: 0, vol: 12, ao: 1, label: 'Medium' },
   high: { dpr: 1.75, px: 3.7e6, up: .67, refl: .5, vol: 16, ao: 1, label: 'High' },
   ultra: { dpr: 2, px: 5.6e6, up: .80, refl: .75, vol: 24, ao: 1, label: 'Ultra' },
@@ -121,9 +123,9 @@ export class Renderer {
     }
     const s = this.full ? 1 : Math.max(.42, Math.min(1, q.up * this.scale)), w = Math.max(200, Math.round(W * s)), h = Math.max(112, Math.round(H * s)); if (w === this.w && h === this.h && this.targets && this.tq === q) return; this.w = w; this.h = h; this.tq = q;
     for (const x of this.targets || []) x.dispose(); const dt = new T.DepthTexture(w, h, T.UnsignedIntType); dt.minFilter = dt.magFilter = T.NearestFilter; this.main = rt(w, h, { depthBuffer: true, depthTexture: dt }); this.comp = rt(w, h); const hw = w >> 1, hh = h >> 1;
-    this.ao0 = rt(hw, hh, { format: T.RedFormat, type: T.UnsignedByteType }); this.ao1 = this.ao0.clone(); this.vol0 = rt(hw, hh); this.vol1 = rt(hw, hh);
+    this.ao0 = rt(hw, hh, { format: T.RedFormat, type: T.UnsignedByteType }); this.ao1 = this.ao0.clone(); this.vol0 = rt(hw, hh); this.vol1 = rt(hw, hh); this.dep = rt(hw, hh, { format: T.RedFormat, type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.depOk = 0;
     this.refl = q.refl ? rt(Math.round(w * q.refl), Math.round(h * q.refl), { depthBuffer: true, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }) : null;
-    this.targets = [this.main, this.comp, this.ao0, this.ao1, this.vol0, this.vol1, ...(this.refl ? [this.refl] : [])]; U.uRes.value.set(w, h); U.uRefl.value = this.refl ? this.refl.texture : tex1(0, 0, 0, 0); U.uReflOn.value = this.refl ? 1 : 0;
+    this.targets = [this.main, this.comp, this.dep, this.ao0, this.ao1, this.vol0, this.vol1, ...(this.refl ? [this.refl] : [])]; U.uRes.value.set(w, h); U.uRefl.value = this.refl ? this.refl.texture : tex1(0, 0, 0, 0); U.uReflOn.value = this.refl ? 1 : 0;
   }
   // Sun shadows: a crisp static cascade that follows the player, a whole-island map behind it, and a small map for moving things.
   buildShadow() {
@@ -185,6 +187,7 @@ export class Renderer {
         float a1=-acos(clamp(h2,-1.,1.)),a2=acos(clamp(h1,-1.,1.));a1=g+max(a1-g,-1.5708);a2=g+min(a2-g,1.5708);
         vis+=ln*.25*((-cos(2.*a1-g)+cg+2.*a1*sin(g))+(-cos(2.*a2-g)+cg+2.*a2*sin(g)));}
       gl_FragColor=vec4(clamp(vis/3.,0.,1.));}`, u({ ...cam, uR: new T.Vector2() }));
+    this.pDep = pass(DEPTH + `void main(){gl_FragColor=vec4(min(-vpos(vUv).z,60000.));}`, u({ ...cam }));
     this.pBlur = pass(DEPTH + `uniform sampler2D uT;uniform vec2 uR;uniform float uW;float ld(vec2 u){return vpos(u).z;}
       void main(){float z=ld(vUv);vec4 s=vec4(0.);float w=0.;for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){vec2 q=vUv+(vec2(x,y)+.5)*uR*uW;float k=exp(-abs(ld(q)-z)*(6./max(1.,-z*.15)))+1e-4;s+=textureLod(uT,q,0.)*k;w+=k;}gl_FragColor=s/w;}`, u({ ...cam, uT: N, uR: new T.Vector2(), uW: 1 }));
     this.pVol = pass(DEPTH + `uniform highp sampler2DShadow uSSm,uFSm;uniform highp sampler3D uG0;uniform mat4 uSMat,uFMat;uniform vec3 uSunW,uSunC,uGMin,uGInv;uniform float uN,uTime,uF;uniform sampler2D uNoise;uniform vec4 uFlash2;uniform vec3 uFlashC2;
@@ -197,10 +200,10 @@ export class Renderer {
       // aerial perspective beyond the marched range
       float far=max(0.,dist-62.);float dz=step(.99999,textureLod(uD,vUv,0.).r);float fa=(1.-exp(-far*.00050))*(1.-dz);vec3 hz=mix(vec3(.36,.47,.58),vec3(.86,.82,.74),pow(max(mu,0.),5.));acc+=tr*fa*hz*.95;tr*=1.-fa;
       gl_FragColor=vec4(acc,tr);}`, u({ ...cam, uSSm: U.uSSm, uFSm: U.uFSm, uFMat: U.uFMat, uG0: U.uG0, uSMat: U.uSMat, uSunW: U.uSunW, uSunC: U.uSunC, uGMin: U.uGMin, uGInv: U.uGInv, uN: 20, uTime: U.uTime, uNoise: U.uNoise, uFlash2: U.uFlash2, uFlashC2: U.uFlashC2 }));
-    this.pComp = pass(DEPTH + `uniform sampler2D uC,uA,uV;uniform float uAO,uSc;uniform vec2 uR;uniform vec3 uLens;
+    this.pComp = pass(DEPTH + `uniform sampler2D uC,uA,uV;uniform float uAO,uSc,uWet,uTime;uniform vec2 uR;uniform vec3 uLens;uniform sampler2D uNoise;
       void main(){vec3 c=texture2D(uC,vUv).rgb;if(uSc>.01){float ml=smoothstep(uLens.z*.97,uLens.z*1.05,length((vUv-uLens.xy)*vec2(uR.y/uR.x,1.))),k=uSc*.34*ml;if(k>0.){vec3 s=c;for(float i=0.;i<18.;i++){float r=sqrt((i+.5)/18.),t=i*2.39996;s+=min(texture2D(uC,vUv+vec2(cos(t),sin(t))*r*uR*26.*k).rgb,vec3(8.));}c=s/19.*mix(1.,.62,uSc*ml);}}float a=uAO>0.?texture2D(uA,vUv).r:1.;float l=dot(c,vec3(.3,.59,.11));float dz=step(.99999,texture2D(uD,vUv).r);
-      a=mix(a,1.,max(dz,clamp(l*.28,0.,.72)));c*=mix(vec3(a),vec3(1.),vec3(.10,.05,.0)*(1.-a));vec4 v=texture2D(uV,vUv);c=c*v.a+v.rgb;
-      gl_FragColor=vec4(min(c,vec3(60.)),1.);}`, u({ ...cam, uC: N, uA: N, uV: N, uAO: 1, uSc: 0, uR: new T.Vector2(), uLens: new T.Vector3(.5, .5, 1) }));
+      a=mix(a,1.,max(dz,clamp(l*.28,0.,.72)));c*=mix(vec3(a),vec3(1.),vec3(.10,.05,.0)*(1.-a));vec4 v=texture2D(uV,vUv);if(uWet<-900.)c=c*v.a+v.rgb;else{vec3 P=vpos(vUv),rd=(uCW*vec4(P,0.)).xyz;float D=length(P);vec3 q=uCP+rd;rd/=max(D,1e-3);if(q.y>uWet&&rd.y>1e-3)D=min(D,(uWet-uCP.y)/rd.y);if(q.y<uWet-.05&&D<40.){vec3 nq=normalize(cross(dFdx(q),dFdy(q)));vec2 cp=q.xz;float ca=1.-abs(texture2D(uNoise,cp*.16+uTime*.012).r+texture2D(uNoise,cp*.13-vec2(uTime*.010,-uTime*.007)).g-1.);c*=1.+(pow(ca,14.)*1.9-.2)*abs(nq.y)*exp(-(uWet-q.y)*.35)*exp(-D*.05);}float sf=exp(-max(uWet-uCP.y,0.)*.16);vec3 fg=vec3(.037,.066,.057)*(.55+.45*sf)*(1.+.9*max(rd.y,0.)+.9*pow(max(rd.y,0.),4.));c=c*exp(-D*vec3(.27,.13,.145))*vec3(.84,.96,.92)+fg*(1.-exp(-D*.17));}
+      gl_FragColor=vec4(min(c,vec3(60.)),1.);}`, u({ ...cam, uC: N, uA: N, uV: N, uAO: 1, uSc: 0, uWet: -999, uTime: U.uTime, uNoise: U.uNoise, uR: new T.Vector2(), uLens: new T.Vector3(.5, .5, 1) }));
     // The weapon in the player's hands goes over the finished frame at full sharpness; what is close to the eye falls out of focus when aiming.
     this.pMix = pass(`uniform sampler2D uC,uGun;uniform float uAds;uniform vec2 uR;varying vec2 vUv;void main(){vec3 c=texture2D(uC,vUv).rgb;vec4 g=texture2D(uGun,vUv);
       if(uAds>.01){vec4 s=g;float n=1.;for(float i=0.;i<10.;i++){float r=sqrt((i+.5)/10.),t=i*2.39996;vec2 o=vec2(cos(t),sin(t))*r*uR*uAds*(smoothstep(.10,.62,length((vUv-vec2(.5,.42))*vec2(1.25,1.))));s+=texture2D(uGun,vUv+o*7.);n++;}g=s/n;}
@@ -271,15 +274,16 @@ export class Renderer {
     this.scene.overrideMaterial = this.dynMat; r.setRenderTarget(this.dRT); r.clear(); r.render(this.scene, d); this.scene.overrideMaterial = null;
     const inHarbor = this.refl && c.position.x > -50 && c.position.z > -62 && c.position.y < 14; U.uReflOn.value = inHarbor ? 1 : 0; if (inHarbor) this.renderReflection();
     U.uSunV.value.copy(SUN).transformDirection(c.matrixWorldInverse);
-    r.setRenderTarget(this.main); r.clear(); r.render(this.scene, c);
+    WU.uPC.value = this.h0.texture; WU.uPD.value = this.dep.texture; if (this.pVP) WU.uPVP.value.copy(this.pVP); WU.uSR.value = this.hOk && this.depOk && !this.cut && q.ssr !== 0 ? 1 : 0;
+    r.setRenderTarget(this.main); r.clear(); r.render(this.scene, c); WU.uSR.value = 0;
     this.gunCam.position.copy(c.position); this.gunCam.quaternion.copy(c.quaternion); if (this.gunDbg) this.gunDbg(this.gunCam); this.gunCam.updateMatrixWorld(); U.uSunV.value.copy(SUN).transformDirection(this.gunCam.matrixWorldInverse);
     const hands = this.gunScene.visible; if (hands) { r.setRenderTarget(this.gun); r.setClearColor(0, 0); r.clear(); r.render(this.gunScene, this.gunCam); }
     this.scene.matrixWorldAutoUpdate = this.gunScene.matrixWorldAutoUpdate = true;
     cu.uD.value = this.main.depthTexture; cu.uIP.value.copy(c.projectionMatrixInverse); cu.uP.value.copy(c.projectionMatrix); cu.uCW.value.copy(c.matrixWorld); cu.uCP.value.copy(c.position); cu.uF.value = this.frame;
-    const hr = new T.Vector2(2 / w, 2 / h);
+    const hr = new T.Vector2(2 / w, 2 / h); this.fs(this.pDep, this.dep); this.depOk = 1;
     if (q.ao) { this.pAO.uniforms.uR.value.copy(hr); this.fs(this.pAO, this.ao0); const b = this.pBlur.uniforms; b.uT.value = this.ao0.texture; b.uR.value.copy(hr); b.uW.value = 1; this.fs(this.pBlur, this.ao1); }
     this.pVol.uniforms.uN.value = q.vol; this.fs(this.pVol, this.vol0); { const b = this.pBlur.uniforms; b.uT.value = this.vol0.texture; b.uR.value.copy(hr); b.uW.value = 1.6; this.fs(this.pBlur, this.vol1); }
-    const k = this.pComp.uniforms; k.uC.value = this.main.texture; k.uA.value = this.ao1.texture; k.uV.value = this.vol1.texture; k.uAO.value = q.ao; k.uSc.value = this.fx.scope || 0; if (this.fx.lens) k.uLens.value.copy(this.fx.lens); k.uR.value.set(1 / h * h / w, 1 / h); this.fs(this.pComp, this.comp);
+    const k = this.pComp.uniforms; k.uC.value = this.main.texture; k.uA.value = this.ao1.texture; k.uV.value = this.vol1.texture; k.uAO.value = q.ao; k.uSc.value = this.fx.scope || 0; k.uWet.value = this.fx.wet ?? -999; if (this.fx.lens) k.uLens.value.copy(this.fx.lens); k.uR.value.set(1 / h * h / w, 1 / h); this.fs(this.pComp, this.comp);
     const ta = this.pTAA.uniforms; ta.uC.value = this.comp.texture; ta.uH.value = this.h0.texture; ta.uR.value.set(1 / this.W, 1 / this.H); ta.uI.value.set(1 / w, 1 / h); ta.uJ.value.set(jx, jy); ta.uCM.value.copy(P0); ta.uPM.value.multiplyMatrices(this.pVP || VP, c.matrixWorld); ta.uOk.value = this.hOk && !this.cut ? 1 : 0; ta.uBody.value = this.bodyD || 0; ta.uBW.value = this.bodyW || 1.1; this.fs(this.pTAA, this.h1);[this.h0, this.h1] = [this.h1, this.h0]; this.hOk = true; this.cut = false; (this.pVP ||= new T.Matrix4()).copy(VP); PJ.copy(P0); c.projectionMatrixInverse.copy(P0).invert();
     let pic = this.h0; if (hands) { const m = this.pMix.uniforms; m.uC.value = this.h0.texture; m.uGun.value = this.gun.texture; m.uAds.value = this.fx.ads; m.uR.value.set(1 / this.W * this.W / this.w * .67, 1 / this.h * .67); this.fs(this.pMix, this.mix); pic = this.mix; }
     let src = pic; const dn = this.pDown.uniforms; for (let i = 0; i < this.bl.length; i++) { dn.uT.value = src.texture; dn.uR.value.set(1 / src.width, 1 / src.height); dn.uK.value = i === 0 ? 1 : 0; this.fs(this.pDown, this.bl[i][0]); src = this.bl[i][0]; }

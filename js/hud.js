@@ -29,6 +29,7 @@ export class Hud {
   dmg(from) { const e = el('div'); $('#arcs').append(e); this.arcs.push({ e, p: from.clone(), t: 1.6 }); if (this.arcs.length > 5) this.arcs.shift().e.remove(); }
   update(dt) {
     const g = this.g, P = g.player, W = g.weapons, w = W.w, B = g.bag, air = P.chute, cam = g.R.cam; const yaw = P.yaw;
+    this.set('o2', P.dead ? 100 : Math.ceil(P.o2 ?? 100), v => { const e = $('#breath'); e.className = v < 99 ? v < 30 ? 'on low' : 'on' : ''; e.children[1].style.width = v + '%'; });
     this.set('hp', P.down ? -Math.ceil(P.dn) : Math.max(0, Math.ceil(P.hp)), v => { $('#hp i').style.width = Math.abs(v) + '%'; $('#hp b').textContent = Math.abs(v); $('#hp').className = v < 0 ? 'down' : v < 25 ? 'low' : v < 60 ? 'mid' : ''; }); this.set('boost', Math.ceil(P.boost || 0), v => { $('#boost i').style.width = v + '%'; $('#boost').className = v ? 'on' : ''; });
     this.set('gear', P.vest + '.' + P.helm + '.' + (P.vestD / 10 | 0) + '.' + (P.helmD / 10 | 0), () => { const q = (im, bar, lv, d) => { im.classList.toggle('off', !lv); bar.style.setProperty('--d', lv ? Math.max(6, 100 * (1 - d / (lv === 1 ? 160 : 230))) + '%' : '0%'); bar.style.opacity = lv ? 1 : 0; }; q($('#gvest'), $('#gvd'), P.vest, P.vestD); q($('#ghelm'), $('#ghd'), P.helm, P.helmD); });
     this.set('pose', P.ride || air ? '' : P.prone ? 'prone' : P.crouch > .5 ? 'crouch' : P.sprint ? 'run' : 'stand', v => { const e = $('#gpose'); e.style.display = v ? '' : 'none'; if (v) e.src = this.sil[v]; });

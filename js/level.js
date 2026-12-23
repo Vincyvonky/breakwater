@@ -1,7 +1,8 @@
 // Porto Lume harbour: layout, ground, sea, sky, gameplay markers.  +x east (sea), +z south (pier), -z north (town).
 import * as T from 'three';
 import { M, tex, U, plain } from './assets.js';
-import { patch, SUN } from './render.js';
+import { patch, SUN, WU } from './render.js';
+import { shore } from './map.js';
 import { TU } from './terrain.js';
 import { Builder, mtx, rnd, reseed, container, side, sandbags, makeDecals, uvOf } from './build.js';
 const V = T.Vector3, PI = Math.PI, H = PI / 2;
@@ -198,21 +199,62 @@ function ground(L) {
   const geo = new T.PlaneGeometry(W, D, 40, 54); geo.rotateX(-H); geo.translate(x0 + W / 2, 0, z0 + D / 2); const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { if (P.getX(i) > 26.3) P.setX(i, 26.3); if (P.getX(i) < -40) P.setX(i, -40); if (P.getZ(i) < -57) P.setZ(i, -57); if (P.getZ(i) > 44.3) P.setZ(i, 44.3); } geo.computeBoundingSphere(); geo.computeBoundingBox(); const me = new T.Mesh(geo, mat); me.layers.set(3); me.name = 'ground'; me.userData = { surf: 'concrete', noCast: true, ground: 1 }; L.ground = me; return me;
 }
 
-function sea(env) {
+// Open water: the sea, and the lakes and ponds of the island. Reflections come from the last finished picture (walked along the
+// reflected ray through its depth), and from the sky where that has nothing to show.
+export function water(env, geo, y, lake) {
   const m = new T.ShaderMaterial({
-    uniforms: { uT: U.uTime, uN: U.uNoise, uSky: { value: env }, uSunW: U.uSunW, uSunC: U.uSunC, uOff: { value: SKYROT }, uH: TU.uH, uMap: TU.uMap }, vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader: `varying vec3 w;uniform float uT,uOff;uniform sampler2D uN,uSky;uniform highp sampler2D uH;uniform vec4 uMap;uniform vec3 uSunW,uSunC;
+    uniforms: { uT: U.uTime, uN: U.uNoise, uSky: { value: env }, uSunW: U.uSunW, uSunC: U.uSunC, uOff: { value: SKYROT }, uH: TU.uH, uMap: TU.uMap, ...WU }, defines: lake ? { LAKE: 1 } : {}, vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader: `varying vec3 w;uniform float uT,uOff,uSR;uniform sampler2D uN,uSky,uPC,uPD;uniform mat4 uPVP;uniform vec4 uRp[12];uniform highp sampler2D uH;uniform vec4 uMap;uniform vec3 uSunW,uSunC;
+      #ifdef LAKE
+      float h(vec2 p){vec4 a=texture2D(uN,p*.043+vec2(uT*.0035,uT*.0016)),b=texture2D(uN,p*.10-vec2(uT*.005,uT*.006)),c=texture2D(uN,p*.29+vec2(uT*.012,-uT*.015));float g=texture2D(uN,p*.011-uT*.004).g;return (a.r*.46+b.g*.26+c.b*.15)*(.30+1.0*g);}
+      #else
       float h(vec2 p){vec4 a=texture2D(uN,p*.021+vec2(uT*.0045,uT*.002)),b=texture2D(uN,p*.052-vec2(uT*.006,uT*.0075)),c=texture2D(uN,p*.17+vec2(uT*.014,-uT*.02)),d=texture2D(uN,p*.61+vec2(-uT*.03,uT*.035));return a.r*1.25+b.g*.62+c.b*.24+d.r*.07;}
+      #endif
       float hF(ivec2 p){return texelFetch(uH,clamp(p,ivec2(0),ivec2(int(uMap.w)-1)),0).r;}
       float bed(vec2 q){vec2 p=q-uMap.xy;ivec2 i=ivec2(floor(p));vec2 f=fract(p);return mix(mix(hF(i),hF(i+ivec2(1,0)),f.x),mix(hF(i+ivec2(0,1)),hF(i+ivec2(1,1)),f.x),f.y);}
       vec3 sky(vec3 d,float l){float u=atan(d.x,-d.z)/6.2831853+uOff,v=acos(clamp(d.y,-.05,1.))/3.14159265;return min(textureLod(uSky,vec2(u,v*1024./560.),l).rgb,vec3(9.));}
-      void main(){vec3 V=normalize(cameraPosition-w);float dist=length(cameraPosition-w);float e=.12+dist*.006;float h0=h(w.xz),hx=h(w.xz+vec2(e,0.)),hz=h(w.xz+vec2(0.,e));float k=1.15/(1.+dist*.012);vec3 n=normalize(vec3((h0-hx)/e*k,1.,(h0-hz)/e*k));
-      float f=.02+.98*pow(1.-max(dot(n,V),0.),5.);vec3 r=reflect(-V,n);r.y=abs(r.y)+.015;float dp=w.y-bed(w.xz);float sh=exp(-max(dp,0.)*.55);vec3 c=mix(vec3(.014,.044,.056)+vec3(.02,.05,.048)*h0+vec3(.10,.17,.135)*sh,sky(r,1.5),clamp(f,0.,1.));
-      vec3 H=normalize(V+uSunW);float s=pow(max(dot(n,H),0.),260.);c+=uSunC*s*2.2;
-      float q=min(abs(w.x-26.7),1e3);q=w.z<44.6?q:min(q,length(max(vec2(w.x-26.7,44.6-w.z),0.)));if(w.x<26.7&&w.z>44.6)q=w.z-44.6;if(w.z<-60.||w.x<-40.)q=9.;float fo=smoothstep(1.5,.0,q+(h0-1.1)*1.6)*smoothstep(.35,.7,texture2D(uN,w.xz*.35+uT*.02).g);
-      float wv=sin(dp*5.5+uT*.9+texture2D(uN,w.xz*.03).r*9.);fo=max(fo,smoothstep(1.15,.05,dp+(h0-1.1)*.5)*(.45+.55*smoothstep(-.2,.9,wv))*smoothstep(.30,.62,texture2D(uN,w.xz*.28+uT*.012).g+.18*sh));c=mix(c,vec3(.62,.64,.63),clamp(fo,0.,1.)*.72);c=mix(c,vec3(.47,.55,.63),smoothstep(450.,1900.,length(cameraPosition.xz-w.xz))*.96);float al=clamp(dp*3.2,0.,1.);gl_FragColor=vec4(c*al,al);}`,
-    transparent: true, depthWrite: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor
-  }); const g = new T.PlaneGeometry(4200, 4200); g.rotateX(-H); const me = new T.Mesh(g, m); me.position.set(-200, -1.75, -100); me.layers.set(3); me.name = 'sea'; me.renderOrder = 1; return me;
+      vec2 rings(vec2 p,out float cr){vec2 g=vec2(0.);cr=0.;for(int i=0;i<12;i++){vec4 r=uRp[i];if(r.w<=0.||r.z>4.)continue;vec2 d=p-r.xy;float l=length(d);if(l>9.||l<1e-3)continue;float x=l-r.z*1.55,e=exp(-x*x*(1.6+1.8/(1.+r.z)))*exp(-r.z*1.15)*r.w;float s=sin(x*8.5);g+=d/l*cos(x*8.5)*e;cr+=max(0.,s)*e*.5;}return g;}
+      vec4 ssr(vec3 p,vec3 r,float j){float t=.25+.3*j,pt=0.;for(int i=0;i<20;i++){vec3 q=p+r*t;vec4 c=uPVP*vec4(q,1.);if(c.w<.1)return vec4(0.);vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return vec4(0.);float d=textureLod(uPD,u,0.).r,k=c.w-d;
+        if(k>0.&&k<.6+t*.45){float a=pt,b=t;for(int n=0;n<4;n++){float m=(a+b)*.5;vec4 e=uPVP*vec4(p+r*m,1.);if(e.w>textureLod(uPD,e.xy/e.w*.5+.5,0.).r)b=m;else a=m;}c=uPVP*vec4(p+r*b,1.);u=c.xy/c.w*.5+.5;vec2 f=smoothstep(vec2(0.),vec2(.09),u)*smoothstep(vec2(0.),vec2(.05),1.-u);return vec4(min(textureLod(uPC,u,0.).rgb,vec3(6.)),f.x*f.y);}
+        pt=t;t=t*1.34+.12;}return vec4(0.);}
+      void main(){vec3 V=normalize(cameraPosition-w);float dist=length(cameraPosition-w);bool und=cameraPosition.y<w.y;float e=.12+dist*.006;float h0=h(w.xz),hx=h(w.xz+vec2(e,0.)),hz=h(w.xz+vec2(0.,e));
+      #ifdef LAKE
+      float k=.34/(1.+dist*.010);
+      #else
+      float k=1.15/(1.+dist*.012);
+      #endif
+      float crest=0.;vec2 rg=dist<46.?rings(w.xz,crest):vec2(0.);vec3 n=normalize(vec3((h0-hx)/e*k-rg.x*.34,1.,(h0-hz)/e*k-rg.y*.34));
+      if(und){vec3 n2=normalize(vec3(n.x*1.4,-1.,n.z*1.4));float c0=max(dot(n2,V),0.),win=smoothstep(.60,.76,c0);vec3 r2=refract(-V,n2,1.33);vec3 up=sky(normalize(vec3(-V.x*1.2,max(-V.y,.05),-V.z*1.2)),2.);gl_FragColor=vec4(mix(vec3(.030,.066,.060)+.05*crest,up*vec3(.62,.86,.82),win),1.);return;}
+      #ifdef LAKE
+      n=normalize(n+vec3(texture2D(uN,w.xz*.57+uT*.013).r-texture2D(uN,w.xz*.57+vec2(.031,-.01)+uT*.013).r,0.,texture2D(uN,w.xz*.57-uT*.011).g-texture2D(uN,w.xz*.57+vec2(.01,.031)-uT*.011).g)*.30/(1.+dist*.05));
+      #endif
+      float f=.02+.98*pow(1.-max(dot(n,V),0.),5.);vec3 r=reflect(-V,n);r.y=abs(r.y)+.015;float dp=w.y-bed(w.xz);vec3 rs=sky(r,1.5);
+      #ifdef LAKE
+      rs=min(rs,vec3(1.7));rs=mix(rs,vec3(.060,.075,.040),smoothstep(.20,.03,r.y)*.75);
+      #endif
+      if(uSR>.5&&dist<260.){vec3 r3=normalize(vec3(r.x,max(r.y,.02),r.z));vec4 s=ssr(w,r3,fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(.06711056,.00583715)))));rs=mix(rs,s.rgb,s.a*smoothstep(260.,170.,dist));}
+      #ifdef LAKE
+      vec2 f1=vec2(texture2D(uN,w.xz*1.9+uT*.031).r-texture2D(uN,w.xz*1.7-uT*.027+.37).r,texture2D(uN,w.xz*1.8-uT*.029).g-texture2D(uN,w.xz*2.0+uT*.033+.61).g);vec3 ns=normalize(n+vec3(f1.x,0.,f1.y)*.42);float s=min(pow(max(dot(ns,normalize(V+uSunW)),0.),1800.)*2.,1.4)*smoothstep(.2,2.5,dist);
+      #else
+      vec3 H=normalize(V+uSunW);float s=pow(max(dot(n,H),0.),260.);
+      #endif
+      float wv=sin(dp*5.5+uT*.9+texture2D(uN,w.xz*.03).r*9.);
+      #ifdef LAKE
+      float a=1.-exp(-max(dp,0.)*.95/max(V.y,.30));vec3 c=vec3(.017,.033,.024)+vec3(.012,.018,.010)*h0*2.;float ed=clamp(dp*9.,0.,1.);
+      float fo=smoothstep(.16,.02,dp)*smoothstep(.35,.65,texture2D(uN,w.xz*.5+uT*.01).g)*.45+crest*.35*smoothstep(.3,.7,texture2D(uN,w.xz*1.1).g);
+      vec3 o=c*a*(1.-f)+rs*f+uSunC*s*1.6;float al=a+(1.-a)*f;o=mix(o,vec3(.42,.45,.41),clamp(fo,0.,.8));al=max(al,clamp(fo,0.,.8));gl_FragColor=vec4(o*ed,al*ed);
+      #else
+      float sh=exp(-max(dp,0.)*.55);vec3 c=mix(vec3(.014,.044,.056)+vec3(.02,.05,.048)*h0+vec3(.10,.17,.135)*sh,rs,clamp(f,0.,1.));c+=uSunC*s*2.2;
+      float q=min(abs(w.x-26.7),1e3);q=w.z<44.6?q:length(vec2(max(w.x-26.7,0.),w.z-44.6));if(w.x<26.7&&w.z>44.6)q=w.z-44.6;if(w.z<-60.||w.x<-40.)q=9.;float fo=smoothstep(1.5,.0,q+(h0-1.1)*1.6)*smoothstep(.35,.7,texture2D(uN,w.xz*.35+uT*.02).g);
+      fo=max(fo,smoothstep(1.15,.05,dp+(h0-1.1)*.5)*(.45+.55*smoothstep(-.2,.9,wv))*smoothstep(.30,.62,texture2D(uN,w.xz*.28+uT*.012).g+.18*sh));fo=max(fo,crest*.5);c=mix(c,vec3(.62,.64,.63),clamp(fo,0.,1.)*.72);c=mix(c,vec3(.47,.55,.63),smoothstep(450.,1900.,length(cameraPosition.xz-w.xz))*.96);float al=clamp(dp*3.2,0.,1.);gl_FragColor=vec4(c*al,al);
+      #endif
+      }`,
+    transparent: true, depthWrite: true, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor
+  }); const me = new T.Mesh(geo, m); me.position.y = y; me.layers.set(3); me.name = lake ? 'lake' : 'sea'; me.renderOrder = 1; return me;
+}
+function sea(env) { const g = new T.PlaneGeometry(4200, 4200); g.rotateX(-H); g.translate(-200, 0, -100); return water(env, g, -1.75, 0); }
+export function lakes(D, env) { // one flat sheet for each, cut to the shore line
+  return D.waters.map(w => { const n = 96, P = [w.x, 0, w.z], I = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283185, r = shore(w, a) + 2.4; P.push(w.x + Math.cos(a) * r, 0, w.z + Math.sin(a) * r); I.push(0, (i + 1) % n + 1, i + 1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeBoundingSphere(); g.computeBoundingBox(); return water(env, g, w.y, 1); });
 }
 const SKYU = .6003; // horizontal position of the bright break in the clouds
 export const SKYROT = SKYU - (Math.atan2(SUN.x, -SUN.z) / (2 * PI));

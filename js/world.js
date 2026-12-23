@@ -1,9 +1,9 @@
 // Assembles the island: harbour, terrain, settlements, woods, grass, and the per-frame level of detail.
 import * as T from 'three';
 import { MAP } from './map.js';
-import { buildLevel } from './level.js';
+import { buildLevel, lakes } from './level.js';
 import { Builder } from './build.js';
-import { buildTerrain, buildGrass, buildTrees, TU } from './terrain.js';
+import { buildTerrain, buildGrass, buildTrees, buildReeds, TU } from './terrain.js';
 import { buildSettlements, houseMats } from './houses.js';
 import { placeVols, loadGI, pickGI, VOLS } from './gi.js';
 import { FIELDS } from './map.js';
@@ -11,10 +11,10 @@ import { json } from './files.js';
 const V = T.Vector3;
 export async function buildWorld(A, R, step = () => { }) {
   const q = R.qk; houseMats(); const Tn = await buildTerrain(R, q), D = Tn.D; step(.2); placeVols(D);
-  const L = buildLevel(A); L.D = D; step(.4); const b2 = new Builder(A.props, 40, L.col); buildSettlements(b2, L, D); L.solid = (await json('solid.json')).map(([x, z, w, d, y0, y1, ry]) => b2.box(x, z, w, d, y0, y1, ry, { cover: 1 })); const isl = b2.finish(); L.tris += b2.tris; step(.6);
+  const L = buildLevel(A); L.D = D; step(.4); const b2 = new Builder(A.props, 40, L.col); buildSettlements(b2, L, D); L.solid = (await json('solid.json')).filter(([x, z]) => Math.abs(D.height(x, z) - D.bil0(x, z)) < .15).map(([x, z, w, d, y0, y1, ry]) => b2.box(x, z, w, d, y0, y1, ry, { cover: 1 })); const isl = b2.finish(); L.tris += b2.tris; step(.6);
   isl.traverse(m => { if (m.isMesh) { m.layers.disable(0); m.layers.enable(3); } });
-  L.near = isl.children.filter(m => m.userData.near); L.meshes = [...L.group.children, ...isl.children]; L.island = isl; L.terrain = Tn; const trees = L.trees = await buildTrees(D, q); step(.75); L.grass = buildGrass(q);
-  R.scene.add(L.group, isl, Tn.group, trees.group, L.grass, L.sea, L.sky); R.leafy = Object.values(trees.near).flatMap(k => k.parts.filter(p => p.leaf).map(p => p.me)); R.scene.updateMatrixWorld(true);
+  L.near = isl.children.filter(m => m.userData.near); L.meshes = [...L.group.children, ...isl.children]; L.island = isl; L.terrain = Tn; const trees = L.trees = await buildTrees(D, q); step(.75); L.grass = buildGrass(q); L.lakes = new T.Group(); L.lakes.add(...lakes(D, A.sky)); L.reeds = buildReeds(D, q);
+  R.scene.add(L.group, isl, Tn.group, trees.group, L.grass, L.sea, L.lakes, L.reeds, L.sky); R.leafy = Object.values(trees.near).flatMap(k => k.parts.filter(p => p.leaf).map(p => p.me)); R.scene.updateMatrixWorld(true);
   R.groundAt = (x, z) => D.height(x, z);
   harborLoot(L);
   L.loadGI = () => Promise.all(Object.keys(VOLS).map(loadGI));
@@ -23,7 +23,7 @@ export async function buildWorld(A, R, step = () => { }) {
     const d = new V(0, 0, -1).applyQuaternion(cam.quaternion); TU.uEye.value.copy(cam.position); TU.uZm.value = Math.max(.14, Math.min(1, cam.fov / 60));
     if (cam.fov < 32) { // through a scope the grass belongs where the scope is looking, not round the shooter's feet
       let t = 14; for (; t < 460; t += 2 + t * .035) if (cam.position.y + d.y * t < D.height(cam.position.x + d.x * t, cam.position.z + d.z * t) + .4) break; t = Math.min(t, 420); far = far ? far + (t - far) * .3 : t; if (far > 42) { TU.uEye.value.x += d.x * far; TU.uEye.value.z += d.z * far; } } else far = 0; tk++; pickGI(cam.position); L.sky.position.set(cam.position.x, 0, cam.position.z);
-    Tn.lod(cam); trees.update(cam); if (force || tk % 12 === 0) { const z = Math.max(1, 60 / (cam.lodFov || cam.fov)); for (const m of L.near) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cam.position.x, s.center.z - cam.position.z) - s.radius < m.userData.near * z; } }
+    Tn.lod(cam); trees.update(cam); if (force || tk % 12 === 0) { L.reeds.update(cam); const z = Math.max(1, 60 / (cam.lodFov || cam.fov)); for (const m of L.near) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cam.position.x, s.center.z - cam.position.z) - s.radius < m.userData.near * z; } }
   };
   L.bakeFar = () => { const c = R.cam, f = c.fov; for (const k of Tn.chunks) { k.l = -1; k.lods.forEach((m, i) => m.visible = i === 0); } trees.update(c, true); for (const m of L.near) m.visible = false; R.bakeFar(); if (!L.aer) { const sk = L.sky.visible; L.sky.visible = false; for (const m of L.near) m.visible = true; L.aer = R.aerial(MAP.x0, MAP.z0, MAP.size, 1536); L.sky.visible = sk; } L.update(c, true); };
   return L;

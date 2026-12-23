@@ -4,6 +4,7 @@ import { M } from './assets.js';
 import { GUNS } from './guns.js';
 import { mtx } from './build.js';
 import { housing } from './weapons.js';
+import { melt } from './guns.js';
 const SND = k => GUNS[k] ? 'pk_gun' + (Math.random() * 2 | 0) : ITEM[k].ammo ? 'pk_ammo' + (Math.random() * 2 | 0) : ITEM[k].gear ? 'pk_' + ITEM[k].gear : k === 'x4' ? 'pk_scope' : k === 'can' ? 'pk_can' : k === 'pill' ? 'pk_pill' : k === 'band' ? 'pk_band' + (Math.random() * 2 | 0) : 'pk_' + k;
 const V = T.Vector3, R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 export const CAL = { m4: '556', ak: '762', bolt: '762', dbl: '12g', p38: '9mm', rev: '9mm' };
@@ -18,8 +19,10 @@ const roll = k => { const w = TBL.map(([n, a]) => a * (k > 1.4 && /m4|ak|bolt|ve
 
 export class Loot {
   constructor(g) { this.g = g; this.items = []; this.crates = []; this.fly = []; this.geo = {}; this.t = 0; }
-  model(k) {
-    const A = this.g.A; if (GUNS[k]) { const G = new T.Group(), m = this.g.guns[k].group.clone(); if (this.g.weapons?.models?.[k]) { } m.rotation.set(0, 0, Math.PI / 2); m.position.y = .035; G.add(m); return G; }
+  // one of a kind: built once, then copied
+  model(k) { const m = (this.mc ||= {})[k] ||= melt(this.make(k)); return m.clone(); }
+  make(k) {
+    const A = this.g.A; if (GUNS[k]) { const G = new T.Group(), m = this.g.guns[k].tp.clone(); if (this.g.weapons?.models?.[k]) { } m.rotation.set(0, 0, Math.PI / 2); m.position.y = .035; G.add(m); return G; }
     const G = new T.Group(), prop = (n, s = 1, f) => { const bb = new T.Box3(), L = []; for (const p in A.props[n]) if (!f || f.test(p)) for (const q of A.props[n][p]) { q.g.boundingBox || q.g.computeBoundingBox(); bb.union(q.g.boundingBox.clone().applyMatrix4(q.m)); L.push(q); } for (const q of L) { const m = new T.Mesh(q.g, M[q.mat]); m.matrixAutoUpdate = false; m.matrix.copy(mtx(0, 0, 0, 0, s).multiply(new T.Matrix4().makeTranslation(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2)).multiply(q.m)); G.add(m); } }, mesh = (g, mt, x = 0, y = 0, z = 0) => { const m = new T.Mesh(g, mt); m.position.set(x, y, z); G.add(m); return m; };
     if (ITEM[k].ammo) prop('ammo_box', .85); else if (k === 'med') prop('medical_box', .62); else if (k === 'can' || k === 'pill') G.add(drink(k)); else if (k === 'frag') { const m = this.g.nadeProto.clone(); m.position.y = .034; m.rotation.z = 1.3; G.add(m); } else if (k === 'x4') { const m = housing(); m.position.y = .036; m.rotation.z = .4; G.add(m); }
     else if (k === 'band') { for (const [x, z] of [[0, 0], [.075, .02], [.03, .07]]) { const m = mesh(this.geo.b ||= new T.CylinderGeometry(.034, .034, .06, 18), M.white, x, .034, z); m.rotation.z = Math.PI / 2; m.rotation.y = x * 9; } }
@@ -27,8 +30,8 @@ export class Loot {
     else { const mt = k === 'vest2' ? M.cloth_a : M.black, g = this.geo.v ||= (() => { const g = new T.BoxGeometry(.34, .10, .42, 8, 2, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, p.getY(i) * (1 - Math.pow(Math.abs(x) / .19, 4) * .5) + .012 * Math.sin(z * 20)); if (z < -.12) p.setX(i, x * (1 - (-.12 - z) * 1.6)); } g.computeVertexNormals(); return g; })(); mesh(g, mt, 0, .055, 0); for (const x of [-.09, 0, .09]) mesh(this.geo.p ||= new T.BoxGeometry(.075, .05, .13), k === 'vest2' ? M.cloth_b : M.steel_dark, x, .12, .08); }
     return G;
   }
-  add(k, p, n, crate) { const it = { k, p: p.clone(), n: n ?? ITEM[k]?.q ?? 1, ry: R(6.28), crate, x: null }; if (GUNS[k]) it.n = 1; this.items.push(it); this.g.net.item(it); return it; }
-  scatter() { for (const s of this.g.L.loot) { if (R() < .14) continue; const k = roll(s.k), y = this.g.phys.ground(s.p.x, s.p.z, s.p.y + .3); const p = new V(s.p.x, Math.abs(y - s.p.y) < .8 ? y : s.p.y, s.p.z); this.add(k, p); if (CAL[k]) { this.add(CAL[k], new V(p.x + R(-.32, .32), p.y, p.z + .34)); if (R() < .5) this.add(CAL[k], new V(p.x + R(-.35, .35), p.y, p.z - .32)); } else if (R() < .35 * s.k) this.add(roll(s.k), new V(p.x + .4, p.y, p.z + R(-.2, .2))); } }
+  add(k, p, n, crate) { const it = { k, p: p.clone(), n: n ?? ITEM[k]?.q ?? 1, ry: R(6.28), crate, x: null, far: this.far }; if (GUNS[k]) it.n = 1; this.items.push(it); this.g.net.item(it); return it; }
+  scatter() { for (const s of this.g.L.loot) { this.far = s.far; if (R() < .14) continue; const k = roll(s.k), y = this.g.phys.ground(s.p.x, s.p.z, s.p.y + .3); const p = new V(s.p.x, Math.abs(y - s.p.y) < .8 ? y : s.p.y, s.p.z); this.add(k, p); if (CAL[k]) { this.add(CAL[k], new V(p.x + R(-.32, .32), p.y, p.z + .34)); if (R() < .5) this.add(CAL[k], new V(p.x + R(-.35, .35), p.y, p.z - .32)); } else if (R() < .35 * s.k) this.add(roll(s.k), new V(p.x + .4, p.y, p.z + R(-.2, .2))); }  this.far = 0; }
   crate(p, name, list) { const g = this.g, y = g.phys.ground(p.x, p.z, p.y + .4), c = { p: new V(p.x, y, p.z), name, g: null, ry: R(6.28) }; this.crates.push(c); for (const [k, n, o] of list) Object.assign(this.add(k, c.p, n, c), o || {}); return c; }
   clear() { for (const i of this.items) i.m && this.g.R.scene.remove(i.m); for (const c of this.crates) c.m && this.g.R.scene.remove(c.m); for (const f of this.fly) f.m && this.g.R.scene.remove(f.m); this.fly = []; this.items = []; this.crates = []; }
   // Someone takes an item: it stays put until the hand gets there, comes up in the hand, and goes into the pack. The sound is the item's own.
@@ -43,7 +46,7 @@ export class Loot {
   remove(it) { it.m && this.g.R.scene.remove(it.m); it.gone = 1; const i = this.items.indexOf(it); if (i >= 0) this.items.splice(i, 1); }
   update(dt) {
     if (this.fly.length) this.carry(dt);
-    for (const q of this.crates) if (q.wait > 0 && (q.wait -= dt) <= 0) { const g = this.g, r = q.rag && q.rag.p.pelvis.p, a = R(6.28); let x = q.p.x, z = q.p.z; if (r) { x = r.x; z = r.z; for (let i = 0; i < 6; i++) { const u = r.x + Math.cos(a + i) * .95, w = r.z + Math.sin(a + i) * .95; if (!g.phys.blocked(u, w, .3, r.y, .8) && Math.hypot(u - g.player.p.x, w - g.player.p.z) > .95) { x = u; z = w; break; } } } q.p.set(x, g.phys.ground(x, z, (r ? r.y : q.p.y) + .5), z); for (const i of this.items) if (i.crate === q) i.p.copy(q.p); q.rag = null; this.t = 0; g.net.settled(q); }
+    for (const q of this.crates) if (q.wait > 0 && (q.wait -= dt) <= 0) { const g = this.g, r = q.rag && q.rag.p.pelvis.p, a = R(6.28); let x = q.p.x, z = q.p.z; if (r) { x = r.x; z = r.z; for (let i = 0; i < 6; i++) { const u = r.x + Math.cos(a + i) * .95, w = r.z + Math.sin(a + i) * .95; if (!g.phys.blocked(u, w, .3, r.y, .8) && Math.hypot(u - g.player.p.x, w - g.player.p.z) > .95) { x = u; z = w; break; } } } q.p.set(x, Math.max(g.phys.ground(x, z, (r ? r.y : q.p.y) + .5), g.phys.water(x, z) - .24), z); for (const i of this.items) if (i.crate === q) i.p.copy(q.p); q.rag = null; this.t = 0; g.net.settled(q); }
     this.t -= dt; if (this.t > 0) return; this.t = .25; const c = this.g.R.cam.position, S = this.g.R.scene; let made = 0; const lay = m => m.traverse(o => { if (o.isMesh) { o.layers.set(3); } });
     for (const i of this.items) { if (i.crate) continue; const d = Math.hypot(i.p.x - c.x, i.p.z - c.z), on = d < 62 && Math.abs(i.p.y - c.y) < 30; if (on && !i.m && made < 9) { made++; i.m = this.model(i.k); lay(i.m); i.m.position.copy(i.p); i.m.rotation.y = i.ry; S.add(i.m); } else if (!on && i.m && d > 72) { S.remove(i.m); i.m = null; } }
     for (const q of this.crates) { const d = q.p.distanceTo(c), on = d < 160 && !(q.wait > 0); if (on && !q.m) { const A = this.g.A.props.wooden_crate_02; q.m = new T.Group(); for (const p in A) for (const o of A[p]) { const m = new T.Mesh(o.g, M[o.mat]); m.applyMatrix4(o.m); m.layers.set(3); m.layers.enable(2); q.m.add(m); } q.m.position.copy(q.p); q.m.rotation.y = q.ry; S.add(q.m); } else if (!on && q.m) { S.remove(q.m); q.m = null; } }

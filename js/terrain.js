@@ -3,7 +3,7 @@ import * as T from 'three';
 import { U, patch } from './render.js';
 import { tex, M } from './assets.js';
 import { picture, buf, json } from './files.js';
-import { buildMap, MAP, SEA } from './map.js';
+import { buildMap, MAP, SEA, shore } from './map.js';
 const V = T.Vector3, { x0: X0, z0: Z0, n: N, size: S } = MAP;
 const LAYERS = ['t_grass', 't_dry', 't_dirt', 't_leaf', 't_sand', 't_rock', 't_soil', 'asphalt'];
 
@@ -40,7 +40,7 @@ export async function buildTerrain(ren, q) {
       vec3 c=tc.rgb/max(tc.a,1e-4);vec4 n=tn/max(tw,1e-4);
       c*=.74+.52*mix(n1.r,n3.r,.5);c*=mix(vec3(1.),vec3(1.05,.98,.84),smoothstep(.45,.75,n3.b)*(w0+w1)*.8);
       float wheat=smoothstep(.55,.8,a.b);c=mix(c,vec3(.205,.162,.092)*(.75+.5*n2.r),wheat*smoothstep(30.,95.,dist)*.92);c=mix(c,vec3(.24,.19,.105)*(.7+.6*n2.g),wF*(1.-wheat)*.45);
-      float wet=smoothstep(-.7,-1.65,vWP.y);c*=mix(1.,.42,wet);float ca=b.a;c*=1.-.20*ca;
+      float wet=smoothstep(-.7,-1.65,vWP.y);c*=mix(1.,.42,wet);float ca=b.a;c*=1.-.20*ca;float mud=smoothstep(.30,.75,b.g+(n2.g-.5)*.3)*smoothstep(.60,.92,b.a);c=mix(c,mix(vec3(dot(c,vec3(.33))),c,.72)*vec3(.40,.37,.30),mud);wet=max(wet,mud*.85);
       diffuseColor.rgb=c*mix(1.,n.a,.65);tR=mix(clamp(n.b*1.05,.4,1.),.22,wet*.8);tH=n.a;
       float nk=mix(1.15,.45,smoothstep(20.,120.,dist));vec2 d=n.xy*nk;tN=normalize(vec3(G.x*1.0+d.x*G.y,G.y,G.z-d.y*G.y));}`,
     rough: 'roughnessFactor=tR;', normal: 'normal=normalize((viewMatrix*vec4(tN,0.)).xyz);',
@@ -57,6 +57,17 @@ export async function buildTerrain(ren, q) {
   return out;
 }
 
+// ---------- reeds along the lakes and ponds
+export function buildReeds(D, q) {
+  const grp = new T.Group(), g = new T.BufferGeometry(), P = [], UV = [], I = [], hsh = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }; for (let k = 0; k < 3; k++) { const a = k * 1.047 + .2, c = Math.cos(a) * .5, s = Math.sin(a) * .5, b = P.length / 3; for (const [x, y] of [[-1, 0], [1, 0], [1, .5], [-1, .5], [1, 1], [-1, 1]]) { P.push(c * x, y, s * x); UV.push(x * .5 + .5, 1 - y); } I.push(b, b + 1, b + 2, b, b + 2, b + 3, b + 3, b + 2, b + 4, b + 3, b + 4, b + 5); }
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I);
+  const map = tex('reeds_c', true, false); map.anisotropy = 4; const m = new T.MeshStandardMaterial({ name: 'reeds', map, roughness: .9, metalness: 0, alphaTest: .36, side: T.DoubleSide, envMapIntensity: .3 }); m.alphaToCoverage = q !== 'low'; patch(m, { sss: .30, map: `{vec4 t=texture2D(map,vMapUv,-.6);vec2 dx_=dFdx(vMapUv)*vec2(512.,768.),dy_=dFdy(vMapUv)*vec2(512.,768.);t.a*=1.+max(0.,.5*log2(max(dot(dx_,dx_),dot(dy_,dy_))))*.22;diffuseColor.a=t.a;float hh=texture2D(uNoise,vWP.xz*.06).r;vec3 rc=t.rgb;rc=mix(vec3(dot(rc,vec3(.35,.5,.15))),rc,.62);diffuseColor.rgb=rc*mix(vec3(.92,.84,.70),vec3(.66,.72,.62),hh)*(.45+.55*smoothstep(1.,.45,vMapUv.y));}` });
+  const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old(s, r); s.vertexShader = 'uniform float uTime;uniform sampler2D uNoise;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position;{vec2 w=(instanceMatrix*vec4(0.,0.,0.,1.)).xz;float b=position.y*position.y;float wv=textureLod(uNoise,w*.012+vec2(uTime*.035,uTime*.022),0.).r-.45;transformed.xz+=vec2(.30,.18)*b*(wv+sin(uTime*1.9+w.x*1.7+w.y)*.09);}`); }; const ky = m.customProgramCacheKey; m.customProgramCacheKey = () => ky() + 'reeds';
+  D.waters.forEach((w, wi) => {
+    const L = [], per = 6.2832 * w.r, n = Math.round(per * (q === 'low' ? 1.1 : 2.2)); for (let i = 0; i < n; i++) { const a = (i + hsh(i, wi)) / n * 6.2832, f = .5 + .5 * Math.sin(a * 3 + w.p * 2) * Math.cos(a * 5 + w.p), dk = w.dock !== undefined ? Math.abs(Math.atan2(Math.sin(a - w.dock), Math.cos(a - w.dock))) * w.r : 99; if (dk < 6 || hsh(i, wi + 9) > f * 1.25) continue; const R = shore(w, a) + .5 - hsh(i, wi + 17) * 2.6, x = w.x + Math.cos(a) * R, z = w.z + Math.sin(a) * R, y = D.height(x, z), dp = w.y - y; if (dp > .75 || dp < -.25) continue; const h = 1.35 + hsh(i, wi + 3) * .85; L.push([x, y - .05, z, hsh(i, 5) * 6.28, h, h * (.62 + .2 * hsh(i, 7))]); }
+    const me = new T.InstancedMesh(g, m, L.length), M4 = new T.Matrix4(), e = new T.Euler(), qn = new T.Quaternion(); L.forEach((l, i) => me.setMatrixAt(i, M4.compose(new V(l[0], l[1], l[2]), qn.setFromEuler(e.set(0, l[3], 0)), new V(l[5], l[4], l[5])))); me.computeBoundingSphere(); me.layers.set(3); me.name = 'reeds'; me.userData.at = [w.x, w.z, w.r]; grp.add(me);
+  }); grp.update = cam => { const z = Math.max(1, 60 / (cam.lodFov || cam.fov)); for (const m of grp.children) { const a = m.userData.at; m.visible = Math.hypot(cam.position.x - a[0], cam.position.z - a[1]) - a[2] < 170 * z; } }; return grp;
+}
 // ---------- grass and crops
 const HGT = `uniform highp sampler2D uH;uniform sampler2D uC1,uC2,uNm;uniform vec4 uMap;uniform vec3 uEye;uniform float uGR;
   float hF(ivec2 p){return texelFetch(uH,clamp(p,ivec2(0),ivec2(int(uMap.w)-1)),0).r;}

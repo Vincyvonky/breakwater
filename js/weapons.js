@@ -1,6 +1,6 @@
 // First-person arms and weapons: spring-driven handling, scripted reloads, recoil.
 import * as T from 'three';
-import { GUNS, cloneGun } from './guns.js';
+import { melt, GUNS, cloneGun } from './guns.js';
 import { M, plain, round } from './assets.js';
 import { ik, setWorldQuat, B } from './soldier.js';
 const V = T.Vector3, Q = T.Quaternion, ss = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, R = (a, b) => a + Math.random() * (b - a);
@@ -98,7 +98,9 @@ export class Weapons {
   curl(s, k, idx) { const ax = new V(0, 0, 1), q = new Q(); for (let f = 0; f < 5; f++) for (const j of ['0', '1', '2']) { const o = this.fingers[s + f + j]; if (!o) continue; o.b.quaternion.copy(o.q); if (f === 0) { o.b.quaternion.multiply(q.setFromAxisAngle(ax, (j === '0' ? .1 : .32) * k)); continue; } const c = (j === '0' ? .92 : j === '1' ? 1.12 : .62) * k * (f === 1 ? idx : 1); o.b.quaternion.multiply(q.setFromAxisAngle(ax, c)); } }
 }
 // Prismatic 4x optic built from turned profiles
-export function housing() {
+let hcache = null;
+export function housing() { return (hcache ||= melt(housing0())).clone(); }
+function housing0() {
   const o = new T.Group(), dk = M.optic || plain('optic', 0x141517, .46, .45, 'metal', { nogrime: 1 }), rb = M.opticr || plain('opticr', 0x0c0d0e, .82, 0, 'soft', { nogrime: 1 }), wh = M.opticw || plain('opticw', 0xb9bab6, .7, 0, 'metal', { nogrime: 1 }), H = Math.PI / 2, add = (g, x, y, z, rx = 0, rz = 0, m = dk, ry = 0) => { const q = new T.Mesh(g, m); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.frustumCulled = false; o.add(q); return q; }, turn = p => new T.LatheGeometry(p.map(a => new T.Vector2(...a)), 72);
   // tube, eyepiece with a rubber rim, objective bell
   add(turn([[.0159, .0745], [.0166, .0775], [.0182, .0795], [.0205, .0790], [.0214, .0765], [.0214, .0700], [.0208, .0690]]), 0, 0, 0, H, 0, rb); add(turn([[.0208, .0700], [.0208, .0560], [.0216, .0550], [.0216, .0420], [.0208, .0410], [.0198, .0400], [.0198, .0365], [.0172, .0310], [.0152, .0290], [.0152, -.0240], [.0170, -.0330], [.0190, -.0390], [.0196, -.0640], [.0206, -.0660], [.0206, -.0740], [.0186, -.0750], [.0178, -.0600], [0, -.0580]]), 0, 0, 0, H);

@@ -14,6 +14,7 @@ FREE FOR ANY USE
   Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion by Bruce Hahne: crouch walking, rifle stance,
     lying down and getting up, running leap, standing jump, hard landing, picking up, searching, vaulting, rolling, boxing and swimming.
     The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+  Reeds, water sounds and lake shaping were made for this game.
   NASA 3D Resources (github.com/nasa/NASA-3D-Resources): the SOFIA aircraft model, thinned and repainted as the transport jet.
     No NASA insignia is used, and NASA does not endorse this game.
 

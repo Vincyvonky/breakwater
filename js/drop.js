@@ -39,7 +39,7 @@ export class Drop {
     const g = this.g, P = this.P, me = !this.own, c = P.chute, p = P.p, v = P.v, ph = g.phys, au = me ? g.audio : { play() { } }; c.t += dt; this.t += dt; const n1 = Math.sin(this.t * .7) * .5 + Math.sin(this.t * 1.13 + 1) * .5;
     // jet
     if (me && this.jet.visible) { this.jp.addScaledVector(this.dir, SPEED * dt); this.jet.position.copy(this.jp); this.jet.position.y += Math.sin(this.t * .8) * .5; this.jet.rotation.set(Math.sin(this.t * .6) * .008 + .012, this.head, Math.sin(this.t * .5) * .02, 'YXZ'); if (this.jp.distanceTo(p) > 1500) this.jet.visible = false; }
-    const gy = Math.max(-1.7, ph.base(p.x, p.z)), hgt = p.y - gy;
+    const wl = ph.water(p.x, p.z), gy = Math.max(-1.7, ph.base(p.x, p.z), wl), hgt = p.y - gy;
     if (c.ride > 0) { c.ride -= dt; p.copy(this.jet.position).add(this.door()); v.copy(this.dir).multiplyScalar(SPEED); if ((inp.jump || inp.useJump) && c.t > .5) { c.ride = 0; inp.jump = 0; } if (c.ride <= 0) { c.ride = 0; P.show(true); this.out = .001; if (me) this.g.left = 1; v.y = -2.5; au.noiseHit && au.noiseHit(420, 160, .9, .5, .6); me && g.hud.msg('', 0); } P.speed = 0; P.moving = false; return false; }
     if (this.out) this.out += dt; const o = this.out;
     if (!c.open) {
@@ -50,7 +50,7 @@ export class Drop {
       const tn = inp.s * .5; c.bank = damp(c.bank, tn * c.k, 2.0, dt); const e = wrap(P.yaw - c.yaw), rt = -c.bank * 1.5 + cl(e, -.6, .6) * .8 * c.k; c.yaw += rt * dt; c.rt = rt; const low = cl(1 - (hgt - 1.2) / 4.5), fl = this.flr.to(Math.max(low, Math.max(0, -inp.f) * .55), dt), sp = mix(8.8 + Math.max(0, inp.f) * 4.6, 5.4, fl), sink = mix(6.2 + Math.max(0, inp.f) * 2.8, 2.6, fl); const kk = mix(.5, 1.5, c.k); v.x = damp(v.x, -Math.sin(c.yaw) * sp * c.k, kk, dt); v.z = damp(v.z, -Math.cos(c.yaw) * sp * c.k, kk, dt); v.y = k < .55 ? v.y : damp(v.y, -sink, mix(.6, 2.6, c.k) + low * 1.5, dt);
     }
     p.addScaledVector(v, dt); const lim = [-568, 24, -458, 196]; if (p.y < 230) { p.x = cl(p.x, lim[0], lim[1]); p.z = cl(p.z, lim[2], lim[3]); } P.speed = Math.hypot(v.x, v.z); P.moving = false;
-    const gr = ph.ground(p.x, p.z, p.y + .2); if (p.y <= gr + .04) { let y = gr; if (ph.base(p.x, p.z) < -2.6 && gr < -2.5) { const k = ph.pos(ph.snap(p.x, p.z, 200)); p.x = k.x; p.z = k.z; y = ph.ground(p.x, p.z, 1); } p.y = y; return true; } return false;
+    const gr = ph.ground(p.x, p.z, p.y + .2); if (wl - gr > 1.35 && p.y < wl - .9) { this.wetL = 1; return true; } if (p.y <= gr + .04) { this.wetL = 0; p.y = gr; return true; } return false;
   }
   // body, limbs, canopy and lines for this frame
   pose(dt, inp) {
