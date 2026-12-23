@@ -5,13 +5,14 @@ import { MAP, SEA } from './map.js';
 const V = T.Vector3, key = (i, j) => (i + 2048) * 4096 + j + 2048;
 export class Physics {
   constructor(L) {
-    this.L = L; this.D = L.D; this.col = L.col; this.hash = new Map(); this.col.forEach((c, i) => { c.id = i; this.link(c); });
+    this.dyn = []; this.self = null; this.L = L; this.D = L.D; this.col = L.col; this.hash = new Map(); this.col.forEach((c, i) => { c.id = i; this.link(c); });
     this.th = new Map(); for (const t of L.D.trees) { const r = t.k === 'bush' ? t.hw : t.r, k = key(Math.floor(t.x / 5), Math.floor(t.z / 5)); t.cr = r; this.th.has(k) ? this.th.get(k).push(t) : this.th.set(k, [t]); }
     this.meshes = L.meshes.filter(m => m.isMesh && m.geometry.index && m.name !== 'decal' && !/grass|weed|shrub/.test(m.name) && !(m.geometry.boundingSphere.center.x > 60)); this.bvhQ = [...this.meshes].sort((a, b) => a.geometry.index.count - b.geometry.index.count); this.bvhN = this.bvhQ.length;
     this.buildNav(); this.buildCover();
   }
   link(c) { const r = c.r + 1; for (let x = Math.floor((c.x - r) / 5); x <= Math.floor((c.x + r) / 5); x++) for (let z = Math.floor((c.z - r) / 5); z <= Math.floor((c.z + r) / 5); z++) { const k = key(x, z); this.hash.has(k) ? this.hash.get(k).push(c) : this.hash.set(k, [c]); } }
-  near(x, z) { return this.hash.get(key(Math.floor(x / 5), Math.floor(z / 5))) || none; }
+  // fixed boxes near a point, and any vehicle standing or driving there
+  near(x, z) { const l = this.hash.get(key(Math.floor(x / 5), Math.floor(z / 5))) || none, D = this.dyn; let o = null; for (let i = 0; i < D.length; i++) { const b = D[i]; if (b.off || b === this.self || Math.abs(b.x - x) > 5 || Math.abs(b.z - z) > 5) continue; (o ||= [...l]).push(b); } return o || l; }
   trees(x, z, f) { const i = Math.floor(x / 5), j = Math.floor(z / 5); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.th.get(key(i + a, j + b)); if (l) for (const t of l) if (f(t)) return t; } return null; }
   warm(ms = 6) { const t = performance.now(); while (this.bvhQ.length && performance.now() - t < ms) this.bvh(this.bvhQ.pop()); return 1 - this.bvhQ.length / this.bvhN; }
   bvh(m) { return m.geometry.boundsTree ||= new MeshBVH(m.geometry, { maxLeafTris: 10, setBoundingBox: false }); }

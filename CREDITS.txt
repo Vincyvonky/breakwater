@@ -4,7 +4,7 @@ Third-party work used in this game
 PUBLIC DOMAIN (CC0 1.0)
   Poly Haven (polyhaven.com): buildings, fort, props, furniture, trees, grass, ground, wall and roof scans, sky
   ambientCG (ambientcg.com): surface scans
-  OpenGameArt (opengameart.org) contributors: rifles, pistols, shotgun, jeep, ambience and effects recordings
+  OpenGameArt (opengameart.org) contributors: rifles, pistols, shotgun, open jeep and off-road car (by artie31, rebuilt), ambience and effects recordings
   FPS Asset Kit (github.com/petroulacl/fps-asset-kit): firearm and footstep recordings
   Mesh2Motion (github.com/Mesh2Motion/mesh2motion-app): rifle, falling and throwing animation clips
   Quaternius Universal Animation Library (quaternius.com): knockdown and get-up animation clips
@@ -18,13 +18,15 @@ FREE FOR ANY USE
     No NASA insignia is used, and NASA does not endorse this game.
 
 CREATIVE COMMONS ATTRIBUTION 3.0 (creativecommons.org/licenses/by/3.0)
-  game-icons.net: vest icon by Skoll; grenade, bandage, parachute and bullets icons by Lorc; first aid and fuel icons by Delapouite. Recoloured.
+  game-icons.net: vest icon by Skoll; grenade, bandage, parachute and bullets icons by Lorc; first aid, pills and fuel icons by Delapouite; can icon by Guard13007. Recoloured.
 
 MIT LICENSE
   Microsoft Rocketbox Avatar Library (people, helmets, pouches and motion capture)
     Copyright (c) Microsoft Corporation.
   three.js
     Copyright © 2010-2025 three.js authors
+  PeerJS (connects players to each other)
+    Copyright (c) 2015 Michelle Bu and Eric Zhang
   three-mesh-bvh
     Copyright (c) 2018 Garrett Johnson
   meshoptimizer decoder
