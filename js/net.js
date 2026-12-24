@@ -104,6 +104,7 @@ export class Net {
     const g = this.g, P = g.player, H = this.host, relay = () => { if (H) this.all(m, L); }; switch (m.t) {
       case 'shot': relay(); this.seen(m); break;
       case 'hit': { const v = this.unit(m.u), by = this.unit(m.by); if (!v || v.dead) break; const D = new V(...m.d), from = new V(...m.o); if (v === P) { if (m.wn === 'M67') break; g.damage(m.n, from, by || null, m.p, m.wn); } else if (H) { if (v.ghost) { const l = this.links.find(l => l.k === v.pk); l && l.send(m); } else v.hurt(m.n, m.p, D, from, by, m.wn); } break; }
+      case 'gl': relay(); g.pane(m.i, !!m.a, g.L.panes[m.i] ? g.L.panes[m.i].p.clone().add({ x: Math.random() - .5, y: 0, z: Math.random() - .5 }) : g.player.p); break;
       case 'mv': relay(); { const v = this.unit(m.u); if (v && v.ghost && v.s && !v.dead) setTimeout(() => v.motion(m), 95); } break;
       case 'down': relay(); { const v = this.unit(m.u); if (v && !v.dead) { v.down = true; v.dn = 100; v.rb = null; v.downBy = this.unit(m.by); v.downWn = m.wn; if (v.s && v.s.act) v.s.act = null; g.onKnock(v, v.downBy, m.wn, m.h); } } break;
       case 'up': relay(); { const v = this.unit(m.u); if (v && v !== P) { v.down = false; v.rb = null; v.rt = 0; v.risen && v.risen(); g.teams.told(v); if (g.helping === v) g.helping = null; } } break;

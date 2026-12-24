@@ -33,6 +33,8 @@ export function tex(name, srgb = false, rep = true) {
   let t; if (inSheet(name)) { t = new T.Texture(); man.itemStart(name); picture(name).then(b => { t.image = b; t.needsUpdate = true; man.itemEnd(name); }); } else t = tl.load(url('tex/' + name + '.webp')); if (srgb) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.flipY = false; cache.set(k, t); return t;
 }
 export const M = {};
+// Wire mesh: crisp wires close by; where they get thinner than a pixel, an even see-through veil instead of a black sheet.
+const WIRE = `{vec4 t=texture2D(map,vMapUv);vec2 a_=dFdx(vMapUv)*1024.,b_=dFdy(vMapUv)*1024.;float lv=.5*log2(max(max(dot(a_,a_),dot(b_,b_)),1e-6)),n_=fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(uTime*7.)*vec2(41.,17.),vec2(.06711056,.00583715))));diffuseColor.rgb*=t.rgb*1.5;diffuseColor.a=t.a>mix(.42,clamp(n_,.06,.96),smoothstep(.6,2.2,lv))?1.:0.;}`;
 // name: texture base; tile surfaces share UVs in metres.
 function std(name, o = {}) {
   const b = o.tex || name; const m = new T.MeshStandardMaterial({ name, map: o.map === null ? null : tex(b + '_c', true), normalMap: o.n === null ? null : tex((o.nt || b) + '_n'), roughness: 1, metalness: o.metal ?? 1, color: o.color ?? 0xffffff });
@@ -69,13 +71,14 @@ export async function loadAll(renderer) {
     if (/glass|_lens/.test(n)) { glassMat(n); continue; }
     if (!d.t) { plain(n, 0x777777, .5, .3); continue; }
     const fol = /grass_medium|shrub|weed_plant/.test(n), wire = /wire/.test(n);
-    std(n, { n: d.n ? undefined : null, m: d.o ? undefined : null, metal: d.o ? (/(brick|plaster|rock|boulder|barrier|trunk|cement|tyre|grass|shrub|weed)/.test(n) ? 0 : 1) : 0, alphaTest: fol ? .42 : wire ? .35 : d.a === 'MASK' ? .5 : 0, surf: surfOf(n), sss: fol ? .16 : 0, grime: /facade/.test(n) ? .7 : fol ? .2 : .45, rough: fol ? 1 : undefined, color: fol ? 0xc9c4a0 : undefined });
+    std(n, { n: d.n ? undefined : null, m: d.o ? undefined : null, metal: d.o ? (/(brick|plaster|rock|boulder|barrier|trunk|cement|tyre|grass|shrub|weed)/.test(n) ? 0 : 1) : 0, alphaTest: fol ? .42 : wire ? .35 : d.a === 'MASK' ? .5 : 0, surf: surfOf(n), sss: fol ? .16 : 0, grime: /facade/.test(n) ? .7 : fol ? .2 : .45, rough: fol ? 1 : undefined, color: fol ? 0xc9c4a0 : undefined, side: /facade/.test(n) ? T.DoubleSide : undefined, patch: wire ? { map: WIRE } : undefined });
   }
   std('concw', { metal: 0, grime: .9 }); std('roof', { surf: 'metal', side: T.DoubleSide, grime: .8 }); std('corr', { surf: 'metal', side: T.DoubleSide }); std('mplate', { surf: 'metal' }); std('paint', { surf: 'metal' }); std('yellow', { surf: 'metal', grime: .4 }); std('tread', { surf: 'metal' });
   std('plaster', { metal: 0 }); std('dirtyc', { metal: 0, grime: .8 }); std('hessian', { metal: 0, surf: 'soft', color: 0xb9ab8c, grime: .6 }); std('plank', { metal: 0, surf: 'wood' }); std('rubble', { metal: 0 });
   // containers: neutral corrugated steel, tinted per unit
   for (const [k, c] of Object.entries({ blue: 0x24506e, teal: 0x2f6b63, orange: 0xa34a1f, white: 0xb9b6ab, grey: 0x5d6469, green: 0x3c5a35 })) contMat('cont_' + k, c);
-  std('cont_rust', { tex: 'contr', surf: 'metal', grime: .5 });
+  { const m = new T.MeshStandardMaterial({ name: 'rooflight', color: 0xa9b3a6, roughness: .32, metalness: 0, transparent: true, opacity: .42, depthWrite: false, side: T.DoubleSide }); m.userData = { surf: 'glass', glass: true }; patch(m, { map: `{float a_=texture2D(uNoise,vWP.xz*.11).r,b_=texture2D(uNoise,vWP.xz*vec2(.9,.06)).g;vec2 w_=abs(fract(vWP.xz*14.)-.5);float d_=length(cameraPosition-vWP);float wr=smoothstep(.43,.49,max(w_.x,w_.y))*(1.-smoothstep(6.,16.,d_));float dirt=smoothstep(.40,.85,a_*.6+b_*.5);diffuseColor.rgb*=mix(1.,.55,dirt)*(1.-wr*.6);diffuseColor.a=clamp(diffuseColor.a+dirt*.30+wr*.35,0.,.92);}` }); M.rooflight = m; }
+  std('cont_rust', { tex: 'contr', surf: 'metal', grime: .5, side: T.DoubleSide });
   plain('steel', 0x4a4e50, .55, .75); plain('steel_dark', 0x23262a, .5, .7); plain('iron', 0x3b3633, .8, .4); plain('red', 0x8e2a1c, .55, .1); plain('white', 0xc9c4b6, .6, 0, 'concrete'); plain('rubber', 0x151515, .9, 0, 'soft'); plain('black', 0x0b0c0d, .5, .2); plain('navy', 0x1d3140, .5, .2); plain('haz', 0xb5871c, .6, .1);
   plain('emis_warm', 0x000000, 1, 0, 'metal', { emissive: 0xffc27a, emissiveIntensity: 9, nogrime: 1 }); plain('emis_red', 0x000000, 1, 0, 'metal', { emissive: 0xff2a12, emissiveIntensity: 7, nogrime: 1 }); plain('emis_green', 0x000000, 1, 0, 'metal', { emissive: 0x45ff8a, emissiveIntensity: 4, nogrime: 1 });
   // guns
@@ -99,7 +102,7 @@ function glassMat(n) {
   const inside = /factory/.test(n), m = new T.MeshStandardMaterial({ name: n, color: inside ? 0x9fb0ae : 0x0c1216, roughness: inside ? .2 : .07, metalness: 0, transparent: inside, opacity: inside ? .22 : 1, depthWrite: !inside, side: T.DoubleSide }); m.userData.surf = 'glass'; m.userData.glass = true; patch(m, { grime: 0 }); M[n] = m;
 }
 function contMat(name, c) {
-  const m = std(name, { tex: 'cont', surf: 'metal', grime: .75, color: c });
+  const m = std(name, { tex: 'cont', surf: 'metal', grime: .75, color: c, side: T.DoubleSide });
   m.onBeforeCompile = (old => (s, r) => { old(s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '').replace(/diffuseColor\.rgb\*=mix\(1\.,\.62/, `vec4 tx=texture2D(map,vMapUv);float l_=dot(tx.rgb,vec3(.3,.6,.1))/.20;diffuseColor.rgb*=clamp(l_,.35,1.6);
     float st_=texture2D(uNoise,vec2((vWP.x+vWP.z)*.9,vWP.y*.045)).g,br_=texture2D(uNoise,vWP.xz*.09+vWP.y*.31).r,sp_=texture2D(uNoise,(vWP.xy+vWP.z)*1.7).b;float rs=smoothstep(.62,.80,st_*.55+br_*.42+sp_*.16)*.9;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.070,.030,.014)*(.7+l_*.5),rs);diffuseColor.rgb*=.80+.34*br_;diffuseColor.rgb*=mix(1.,.62`); })(m.onBeforeCompile);
   m.customProgramCacheKey = () => 'cont'; m.metalness = .0; m.metalnessMap = null; m.roughness = .85; return m;

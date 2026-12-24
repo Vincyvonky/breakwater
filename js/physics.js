@@ -15,7 +15,7 @@ export class Physics {
   near(x, z) { const l = this.hash.get(key(Math.floor(x / 5), Math.floor(z / 5))) || none, D = this.dyn; let o = null; for (let i = 0; i < D.length; i++) { const b = D[i]; if (b.off || b === this.self || Math.abs(b.x - x) > 5 || Math.abs(b.z - z) > 5) continue; (o ||= [...l]).push(b); } return o || l; }
   trees(x, z, f) { const i = Math.floor(x / 5), j = Math.floor(z / 5); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.th.get(key(i + a, j + b)); if (l) for (const t of l) if (f(t)) return t; } return null; }
   warm(ms = 6) { const t = performance.now(); while (this.bvhQ.length && performance.now() - t < ms) this.bvh(this.bvhQ.pop()); return 1 - this.bvhQ.length / this.bvhN; }
-  bvh(m) { return m.geometry.boundsTree ||= new MeshBVH(m.geometry, { maxLeafTris: 10, setBoundingBox: false }); }
+  bvh(m) { return m.geometry.boundsTree ||= new MeshBVH(m.geometry, { maxLeafTris: 10, setBoundingBox: false, indirect: !!m.userData.panes }); }
   base(x, z) { return x > -38 && x < 26.3 && z > -55 && z < 44.4 ? 0 : this.D.height(x, z); }
   // height of the water surface over a point, or far below everything where the ground is dry
   water(x, z) { const g = this.base(x, z), l = this.D.level(x, z); return g < l ? l : -999; }

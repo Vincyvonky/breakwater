@@ -11,7 +11,7 @@ import { json } from './files.js';
 const V = T.Vector3;
 export async function buildWorld(A, R, step = () => { }) {
   const q = R.qk; houseMats(); const Tn = await buildTerrain(R, q), D = Tn.D; step(.2); placeVols(D);
-  const L = buildLevel(A); L.D = D; step(.4); const b2 = new Builder(A.props, 40, L.col); buildSettlements(b2, L, D); L.solid = (await json('solid.json')).filter(([x, z]) => Math.abs(D.height(x, z) - D.bil0(x, z)) < .15).map(([x, z, w, d, y0, y1, ry]) => b2.box(x, z, w, d, y0, y1, ry, { cover: 1 })); const isl = b2.finish(); L.tris += b2.tris; step(.6);
+  const L = buildLevel(A); L.D = D; step(.4); const b2 = new Builder(A.props, 40, L.col); buildSettlements(b2, L, D); L.solid = (await json('solid.json')).filter(([x, z]) => Math.abs(D.height(x, z) - D.bil0(x, z)) < .15).map(([x, z, w, d, y0, y1, ry]) => b2.box(x, z, w, d, y0, y1, ry, { cover: 1 })); const isl = b2.finish(); L.tris += b2.tris; L.panes = b2.panes; step(.6);
   isl.traverse(m => { if (m.isMesh) { m.layers.disable(0); m.layers.enable(3); } });
   L.near = isl.children.filter(m => m.userData.near); L.meshes = [...L.group.children, ...isl.children]; L.island = isl; L.terrain = Tn; const trees = L.trees = await buildTrees(D, q); step(.75); L.grass = buildGrass(q); L.lakes = new T.Group(); L.lakes.add(...lakes(D, A.sky)); L.reeds = buildReeds(D, q);
   R.scene.add(L.group, isl, Tn.group, trees.group, L.grass, L.sea, L.lakes, L.reeds, L.sky); R.leafy = Object.values(trees.near).flatMap(k => k.parts.filter(p => p.leaf).map(p => p.me)); R.scene.updateMatrixWorld(true);

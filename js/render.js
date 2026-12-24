@@ -42,6 +42,8 @@ float sunShadow(vec3 wp,vec3 n){
 float gIn(vec3 q){vec3 e=min(q,vec3(1.,1.3,1.)-q);return smoothstep(0.,.05,min(e.x,e.z))*smoothstep(-.3,.0,q.y)*smoothstep(.0,.3,e.y);}
 vec4 giL0(vec3 p){vec3 q=(p-uGMin)*uGInv;return mix(uGOut[0],texture(uG0,q),gIn(q));}
 vec3 giIrr(vec3 p,vec3 n){vec3 q=(p+n*uGStep*.62-uGMin)*uGInv;float k=gIn(q);vec4 a=mix(uGOut[0],texture(uG0,q),k);{float l=dot(a.rgb,vec3(.3,.6,.1));a.rgb=mix(vec3(l),a.rgb,.8)*(1.+1.9*exp(-l*13.))+vec3(.034,.033,.030)*exp(-l*9.);}vec3 d=mix(uGOut[1].xyz,texture(uG1,q).xyz,k);return (a.rgb*max(.14,1.+2.*dot(d,n))+vec3(.010,.0105,.011))*3.14159;}
+// surfaces inside rooms: daylight from above the ceiling must not seep down the walls
+vec3 giRoom(vec3 p,vec3 n){vec3 q=(p+n*uGStep*.62-uGMin)*uGInv;float k=gIn(q);vec4 a=mix(uGOut[0],texture(uG0,q),k);vec3 q2=(p+n*uGStep*1.15-vec3(0.,uGStep*.72,0.)-uGMin)*uGInv;a.rgb=min(a.rgb,mix(uGOut[0].rgb,texture(uG0,q2).rgb,gIn(q2))*1.12);{float l=dot(a.rgb,vec3(.3,.6,.1));a.rgb=mix(vec3(l),a.rgb,mix(.22,.8,smoothstep(.01,.12,l)))*(1.+1.9*exp(-l*13.))+vec3(.034,.033,.030)*exp(-l*9.);}vec3 d=mix(uGOut[1].xyz,texture(uG1,q2).xyz,k);return (a.rgb*max(.80,1.32+1.0*dot(d,n))+vec3(.010,.0105,.011))*3.14159;}
 `;
 // last picture and its depth for reflections on water, and the rings on its surface
 export const WU = { uPC: { value: null }, uPD: { value: null }, uPVP: { value: new T.Matrix4() }, uSR: { value: 0 }, uRp: { value: Array.from({ length: 12 }, () => new T.Vector4(0, 0, 99, 0)) } };
@@ -76,16 +78,16 @@ export function patch(m, o = {}) {
         ${o.sss ? `float bk=pow(saturate(dot(-uSunV,geometryViewDir)*.5+.5),2.)*${o.sss};reflectedLight.directDiffuse+=uSunC*material.diffuseColor*bk*sunShadow(${o.shp || 'vWP'},uSunW);${o.sss >= .05 ? 'reflectedLight.directSpecular*=.22;reflectedLight.indirectSpecular*=.4;' : ''}` : ''}
       }`);
     f = f.replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps
-      .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', 'iblIrradiance += giIrr(vWP,wN_);')
+      .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', `iblIrradiance += ${o.room ? 'giRoom' : 'giIrr'}(vWP,wN_);`)
       .replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', `
-        {vec3 r_=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);vec4 g_=giL0(vWP+wG_*uGStep*.7);
+        {vec3 r_=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);vec4 g_=giL0(vWP+wG_*uGStep*.7);${o.room ? 'g_=min(g_,giL0(vWP+wG_*uGStep*1.15-vec3(0.,uGStep*.72,0.)));' : ''}
         float so=saturate(dot(g_.rgb,vec3(.33))/uEnvK);so=mix(so,g_.a,.5);
         vec3 er=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);
         radiance+=er*mix(1.,so,.96);}
         ${o.refl || ''}`));
     s.fragmentShader = f;
   };
-  const key = JSON.stringify([o.grime, o.map, o.rough, o.normal, o.refl, o.pars, o.sss, o.shp, o.shn]); m.customProgramCacheKey = () => key;
+  const key = JSON.stringify([o.grime, o.map, o.rough, o.normal, o.refl, o.pars, o.sss, o.shp, o.shn, o.room]); m.customProgramCacheKey = () => key;
   return m;
 }
 

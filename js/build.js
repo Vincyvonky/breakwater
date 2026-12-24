@@ -7,11 +7,11 @@ let seed = 7; export const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 214
 export const mtx = (x, y, z, ry = 0, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) => new T.Matrix4().compose(new V(x, y, z), new Q().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new V(sx, sy, sz));
 
 export class Builder {
-  constructor(lib, cell = 22, col = []) { this.lib = lib; this.bins = new Map(); this.col = col; this.cell = cell; this.tris = 0; this.group = new T.Group(); }
+  constructor(lib, cell = 22, col = []) { this.lib = lib; this.bins = new Map(); this.col = col; this.cell = cell; this.tris = 0; this.group = new T.Group(); this.panes = []; }
   add(g, matName, m, o = {}) {
     const p = g.attributes.position, e = m.elements; const cx = e[12] + (o.cx || 0), cz = e[14] + (o.cz || 0);
     const k = matName + '|' + (o.far ? 'far' : Math.floor(cx / this.cell) + ',' + Math.floor(cz / this.cell)) + (o.noCast ? '|n' : '') + (o.noRefl ? '|r' : '') + (o.noBake ? '|b' : '') + (o.near ? '|d' + o.near : ''); let b = this.bins.get(k); if (!b) this.bins.set(k, b = { mat: matName, parts: [], n: 0, i: 0, o });
-    b.parts.push([g, m]); b.n += p.count; b.i += g.index ? g.index.count : p.count;
+    b.parts.push([g, m, o.pane]); b.n += p.count; b.i += g.index ? g.index.count : p.count;
   }
   // Place a library asset. By default its footprint is centred on (x,z) and it rests on y.
   put(asset, x, y, z, ry = 0, o = {}) {
@@ -30,7 +30,7 @@ export class Builder {
     const out = this.group;
     for (const b of this.bins.values()) {
       const pos = new Float32Array(b.n * 3), nor = new Int8Array(b.n * 4), uv = new Float32Array(b.n * 2), idx = b.n > 65535 ? new Uint32Array(b.i) : new Uint16Array(b.i); let vo = 0, io = 0; const nm = new T.Matrix3();
-      for (const [g, m] of b.parts) {
+      const pn = []; for (const [g, m, pane] of b.parts) { const i0 = io;
         const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.uv, e = m.elements, flip = m.determinant() < 0, n = P.count; nm.getNormalMatrix(m); const f = nm.elements;
         const pa = P.array, ps = P.isInterleavedBufferAttribute ? P.data.stride : P.itemSize, po = P.offset || 0, pk = P.normalized ? 1 / 32767 : 1, pA = P.isInterleavedBufferAttribute ? P.data.array : pa;
         const nA = N.isInterleavedBufferAttribute ? N.data.array : N.array, ns = N.isInterleavedBufferAttribute ? N.data.stride : N.itemSize, no = N.offset || 0;
@@ -41,12 +41,12 @@ export class Builder {
           if (C) { uv[(vo + i) * 2] = C.getX(i); uv[(vo + i) * 2 + 1] = C.getY(i); }
         }
         if (g.index) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { idx[io++] = I[i] + vo; idx[io++] = I[i + (flip ? 2 : 1)] + vo; idx[io++] = I[i + (flip ? 1 : 2)] + vo; } } else for (let i = 0; i < n; i++) idx[io++] = i + vo;
-        vo += n;
+        vo += n; if (pane !== undefined) pn.push([pane, i0, io - i0]);
       }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
       const mat = M[b.mat]; if (!mat) { console.warn('no material', b.mat); continue; } const mesh = new T.Mesh(g, mat); mesh.matrixAutoUpdate = false; mesh.name = b.mat; mesh.userData = { noCast: b.o.noCast || mat.userData.glass, noBake: b.o.noBake || mat.userData.glass, surf: mat.userData.surf, near: b.o.near || 0 };
       if (!mesh.userData.noCast && !b.o.near) mesh.layers.enable(4);
-      if (b.o.noRefl) { mesh.layers.disable(0); mesh.layers.enable(3); } if (mat.transparent) mesh.renderOrder = 2; out.add(mesh); this.tris += b.i / 3;
+      if (b.o.noRefl) { mesh.layers.disable(0); mesh.layers.enable(3); } if (mat.transparent) mesh.renderOrder = 2; out.add(mesh); this.tris += b.i / 3; if (pn.length) { mesh.userData.panes = 1; for (const [k, i0, n] of pn) this.panes[k].parts.push({ mesh, i0, n, glass: !!mat.userData.glass }); }
     }
     this.bins.clear(); return out;
   }

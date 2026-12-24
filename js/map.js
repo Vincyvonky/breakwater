@@ -44,6 +44,8 @@ export const SITES = [
   { k: 'hut', x: -462, z: -86, ry: .1 }, { k: 'hut', x: -448, z: -88, ry: .1 }, { k: 'tower', x: -430, z: -84, ry: 0 }, { k: 'tower', x: -476, z: -52, ry: 1.57 },
   { k: 'cabin', x: -330, z: -196, ry: 2.2 }, { k: 'cottage', x: -96, z: -58, ry: .2, v: 2 }, { k: 'shed', x: -112, z: -14, ry: 1.2 }, { k: 'cottage', x: -60, z: -122, ry: .8, v: 0 },
 ];
+// inside dimensions: nothing grows through a floor
+const INNER = { villa: [9, 9], cottage: [9, 6], house: [12, 9], church: [9, 15], shed: [4, 3.2], barn: [9.6, 15], silo: [4.4, 4.4], cabin: [7, 6], hut: [6.8, 13] };
 const FOOT = { villa: 8.5, cottage: 7, house: 8.5, church: 11, shed: 4, barn: 10, silo: 4, cabin: 6.5, hut: 9, tower: 4 };
 
 function spline(P, step = 1.5) { // Catmull-Rom samples
@@ -123,6 +125,7 @@ export function buildMap() {
     A[q] = gr * 255; A[q + 1] = cl(1 - (dR[k] + 4) / 12) * 255; A[q + 2] = fd * (ft === 1 ? 255 : 120); A[q + 3] = cl(1 - (dP[k] + 4) / 12) * 255;
     const sand = ss(.75, -.25, y + (1 - ss(16, 60, rectD(x, z))) * 2 + (vn(x / 7, z / 7) - .5) * 1.2); C[q] = cl(ss(.2, .7, w) * .8 + can[k] * .5) * 255; C[q + 1] = cl(Math.max(B[k] * (.7 + .5 * vn(x / 4, z / 4)), (1 - ss(2, 16, rectD(x, z))) * .9)) * 255; C[q + 2] = Math.max(sand, lk < 0 ? ss(-2.5, -9, lk) * .25 : 0) * 255; if (lk < 4) C[q + 1] = Math.max(C[q + 1], ss(2.3 + (vn(x / 3, z / 3) - .5) * 2.6, .1, lk) * 255); C[q + 3] = Math.max(can[k], lk < 5 ? ss(4.6 + (vn(x / 3, z / 3) - .5) * 1.6, 2.2, lk) : 0) * 255;
   }
+  for (const s of SITES) { const I = INNER[s.k]; if (!I) continue; const c = Math.cos(s.ry), n = Math.sin(s.ry), R = Math.ceil(Math.hypot(...I) / 2 + 1), cx = Math.round(s.x - X0), cz = Math.round(s.z - Z0); for (let j = cz - R; j <= cz + R; j++) for (let i = cx - R; i <= cx + R; i++) { const x = X0 + i - s.x, z = Z0 + j - s.z; if (Math.abs(c * x - n * z) < I[0] / 2 + .35 && Math.abs(n * x + c * z) < I[1] / 2 + .35) C[(j * N + i) * 4 + 1] = 255; } }
   return D = { H, H0, bil0, lake, level, waters: WATERS, ctl: A, ctl2: C, trees, dP, dR, roads, W, height: bil, slope, inField, N };
 }
 export { ss, mix, cl, spline };
