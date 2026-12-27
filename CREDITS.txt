@@ -4,11 +4,12 @@ Third-party work used in this game
 PUBLIC DOMAIN (CC0 1.0)
   Poly Haven (polyhaven.com): buildings, fort, props, furniture, trees, grass, ground, wall and roof scans, sky
   ambientCG (ambientcg.com): surface scans
-  OpenGameArt (opengameart.org) contributors: rifles, pistols, shotgun, open jeep and off-road car (by artie31, rebuilt), ambience and effects recordings
+  OpenGameArt (opengameart.org) contributors: rifles, pistols, shotgun, ambience, starter motor, car door, crash and effects recordings
   FPS Asset Kit (github.com/petroulacl/fps-asset-kit): firearm and footstep recordings
   Mesh2Motion (github.com/Mesh2Motion/mesh2motion-app): rifle, falling and throwing animation clips
   Quaternius Universal Animation Library (quaternius.com): knockdown, get-up, climbing, kneeling and floating animation clips
   Kenney Input Prompts (kenney.nl): keyboard and mouse prompts
+  "FREE Concept Car 006 - public domain (CC0)" by Unity Fan (sketchfab.com/3d-models/free-concept-car-006-public-domain-cc0-a4e19bb6e6394c4a95d4319ef7d265ba): the big off-road car, reworked
 
 FREE FOR ANY USE
   Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion by Bruce Hahne: crouch walking, rifle stance,
@@ -17,6 +18,15 @@ FREE FOR ANY USE
   Reeds, water sounds and lake shaping were made for this game.
   NASA 3D Resources (github.com/nasa/NASA-3D-Resources): the SOFIA aircraft model, thinned and repainted as the transport jet.
     No NASA insignia is used, and NASA does not endorse this game.
+
+CREATIVE COMMONS ATTRIBUTION 4.0 (creativecommons.org/licenses/by/4.0)
+  The vehicles are based on these models. Bodies, wheels and interiors were reworked for the game, repainted, simplified and freed of brand marks:
+  "Fictional supercar - V12 Goblin" by ollitei (sketchfab.com/3d-models/fictional-supercar-v12-goblin-0a20e49ad5774d778567cb5c3f345786)
+  "Car Concept" by Eric Chadwick, Darmstadt Graphics Group GmbH (github.com/KhronosGroup/glTF-Sample-Assets), after a public domain model by Unity Fan
+  "Generic Sedan Car" by Marcio Meireles (sketchfab.com/3d-models/generic-sedan-car-58c33766470d46e7b2aed542650494e5): the saloon and the estate
+  "Willy Jeep" by Ranger_08 (sketchfab.com/3d-models/willy-jeep-b635f6d5a7a045cf9bae3cc71952cd23)
+  "Motorcycle" by eriklys (sketchfab.com/3d-models/motorcycle-135b505f55bb4da0b82b8987a34443b2)
+  "KTM Dirt Bike" by OCTbuilds (sketchfab.com/3d-models/ktm-dirt-bike-e31415580d7a4a0d95ebd53895566b8f)
 
 CREATIVE COMMONS ATTRIBUTION 3.0 (creativecommons.org/licenses/by/3.0)
   game-icons.net: vest icon by Skoll; grenade, bandage, parachute and bullets icons by Lorc; first aid, pills and fuel icons by Delapouite; can icon by Guard13007. Recoloured.
@@ -66,3 +76,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+engine-sim (engine sounds: computed with a changed copy of its engine model and its exhaust responses)
+https://github.com/ange-yaghi/engine-sim
+MIT License
+
+Copyright 2022 AngeTheGreat (Ange Yaghi)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
