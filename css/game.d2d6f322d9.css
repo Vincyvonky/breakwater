@@ -45,7 +45,7 @@ i.k:after{content:"";position:absolute;inset:3px;background:rgba(18,16,12,.72);z
 
 /* ------------------------------------------------ map, inventory */
 #bigmap{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.72);pointer-events:none}#bigmap canvas{width:min(100vh,96vw);aspect-ratio:1}
-#bag{position:fixed;inset:0;background:rgba(8,9,9,.56);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);display:grid;grid-template-columns:minmax(0,17vw) minmax(0,17vw) 1fr minmax(0,27vw);gap:0 .8vw;padding:8vh 3.4vw 5vh}
+#bag{position:fixed;inset:0;background:rgba(8,9,9,.74);display:grid;grid-template-columns:minmax(0,17vw) minmax(0,17vw) 1fr minmax(0,27vw);gap:0 .8vw;padding:8vh 3.4vw 5vh}
 #bag h3{font:600 20px/34px SE;text-transform:uppercase;color:rgba(255,255,255,.86);border-bottom:1px solid rgba(255,255,255,.28);margin-bottom:5px;display:flex;justify-content:space-between}#bag h3 small{font:400 13px/34px RC;text-transform:none;color:rgba(255,255,255,.55)}
 #bag section>div{max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
 #bag .it{display:grid;grid-template-columns:52px 1fr auto;align-items:center;height:50px;background:linear-gradient(90deg,rgba(12,13,13,.66),rgba(12,13,13,.40));width:100%;padding-right:12px;font-size:14px}#bag .it:not(:disabled):hover{background:linear-gradient(90deg,rgba(120,122,118,.62),rgba(120,122,118,.30))}#bag .it:disabled{cursor:default}#bag .it img{width:46px;height:46px;object-fit:contain;justify-self:center}#bag .it b{font:600 19px/1 SE;color:rgba(255,255,255,.92)}#bag p{color:rgba(255,255,255,.5);font-size:14px;padding:8px 2px}
@@ -78,8 +78,8 @@ i.k:after{content:"";position:absolute;inset:3px;background:rgba(18,16,12,.72);z
 
 /* touch */
 #touch{position:fixed;inset:0;display:none;touch-action:none}.touch #touch{display:block}.touch #keys{display:none}
-#touch button{position:absolute;width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.30);border:1px solid rgba(255,255,255,.42);font:500 11px/1 RCC;text-align:center}
-#touch .tf{right:104px;bottom:96px;width:82px;height:82px}#touch .ta{right:26px;bottom:142px}#touch .tj{right:26px;bottom:76px}#touch .tc{right:26px;bottom:12px}#touch .tz{right:262px;bottom:14px;width:48px;height:48px}#touch .tr{right:196px;bottom:70px}#touch .tu{right:206px;bottom:136px}#touch .ts{right:118px;bottom:26px}#touch .tv{right:190px;bottom:4px;width:48px;height:48px}#touch .th{left:26px;bottom:180px;width:48px;height:48px}#touch .te{left:84px;bottom:180px;width:48px;height:48px}#touch .tp{left:14px;top:12px;width:42px;height:42px}#touch .tb{left:64px;top:12px;width:42px;height:42px}#touch .tm{left:114px;top:12px;width:42px;height:42px}
+#touch button{position:absolute;width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.30);border:1px solid rgba(255,255,255,.42);font:500 12px/1 RC;text-align:center}
+#touch .tf{right:92px;bottom:88px;width:84px;height:84px;font-size:15px}#touch .ta{right:20px;bottom:156px}#touch .tj{right:20px;bottom:86px}#touch .tc{right:20px;bottom:18px}#touch .tz{right:90px;bottom:18px;width:52px;height:52px}#touch .tr{right:154px;bottom:18px;width:52px;height:52px}#touch .ts{right:192px;bottom:78px}#touch .tu{right:184px;bottom:148px;width:62px;height:62px}#touch .tn{right:112px;bottom:186px;width:52px;height:52px}#touch .th{left:24px;bottom:184px;width:52px;height:52px}#touch .te{left:88px;bottom:184px;width:52px;height:52px}#touch .tp,#touch .tb,#touch .tm,#touch .tv{top:10px;width:44px;height:44px}#touch .tp{left:14px}#touch .tb{left:66px}#touch .tm{left:118px}#touch .tv{left:170px}
 .stick{position:absolute;left:110px;top:calc(100% - 110px);width:112px;height:112px;margin:-56px;border-radius:50%;border:1px solid rgba(255,255,255,.3)}.stick i{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.3)}
 .touch #br{bottom:auto;top:64px;width:122px}.touch #mini canvas{width:120px;height:120px}.touch #slots{display:none}.touch #tr{right:150px}
 .touch #hud{--u:1.35vw}
@@ -163,3 +163,38 @@ i.k:after{content:"";position:absolute;inset:3px;background:rgba(18,16,12,.72);z
 @media (max-width:820px){.drop{grid-template-rows:none}.drop>div{height:auto}.drop .pl{overflow:visible;-webkit-mask-image:none;mask-image:none}.drop .go{position:sticky;bottom:48px}.drop .btn{position:sticky;bottom:0;background:#16191a}}
 @media (max-height:640px){.drop>div{padding:14px 18px 12px}.drop h2{font-size:26px}.drop p{margin:3px 0 8px}.drop .p{height:36px;line-height:36px;font-size:18px}}
 @media (max-height:460px) and (min-width:560px){.drop{grid-template-columns:auto minmax(240px,300px);grid-template-rows:minmax(0,1fr);overflow:hidden}.drop canvas{height:100vh;height:100dvh;width:auto;aspect-ratio:1}.drop>div{height:100vh;height:100dvh;padding:10px 14px}.drop p{display:none}.drop h2{font-size:22px;margin-bottom:6px}.drop .pl{overflow-y:auto}.drop .go{position:static;height:46px;line-height:46px;font-size:26px}.drop .btn{height:32px;line-height:32px}}
+/* the balisong in the weapon list and in the inventory */
+#slots .kn img{height:150%;max-width:88%;filter:drop-shadow(0 0 1px rgba(0,0,0,.7))}#slots div:not(.on).kn img{filter:brightness(1.05) drop-shadow(0 0 1px rgba(0,0,0,.7))}
+.gun.k{display:block;width:100%;height:10.5vh;min-height:78px;color:#fff;text-align:left}.gun.k>img{right:17%;top:auto;bottom:4%;width:62%;height:88%}.gun.k .s{position:absolute;left:12px;bottom:9px;top:auto;right:auto;font:600 20px/1 SE;color:rgba(255,255,255,.55)}.gun.k:hover{background:linear-gradient(90deg,rgba(120,122,118,.50),rgba(120,122,118,.30))}
+/* phones */
+html{touch-action:manipulation}.lostc{position:fixed;inset:0;z-index:99;background:rgba(6,8,9,.94);display:grid;place-content:center;gap:10px;text-align:center;padding:30px}.lostc b{font:700 40px/1 SE;text-transform:uppercase;color:var(--y)}.lostc span{font-size:17px;color:rgba(255,255,255,.85)}
+#turn{position:fixed;inset:0;z-index:50;display:none;place-content:center;justify-items:center;gap:22px;background:#0b0e0f;text-align:center}#turn b{font:700 34px/1.05 SE;text-transform:uppercase}#turn i{width:120px;height:66px;border:4px solid var(--y);border-radius:12px;position:relative;animation:turnit 2.4s cubic-bezier(.7,0,.2,1) infinite}#turn i:after{content:"";position:absolute;right:7px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--y)}@keyframes turnit{0%,18%{transform:rotate(-90deg)}62%,100%{transform:none}}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:620px){#hud:not([hidden])~#turn{display:grid}}
+.lite{position:absolute;left:50%;top:76px;transform:translateX(-50%);max-width:min(560px,86vw);padding:9px 16px;background:rgba(8,10,11,.82);box-shadow:inset 3px 0 0 var(--y);font-size:15px;color:rgba(255,255,255,.9)}
+#cur{position:fixed;left:0;top:0;width:19px;height:27px;z-index:60;pointer-events:none;will-change:transform;background:#fff;clip-path:polygon(0 0,0 78%,24% 61%,41% 100%,58% 92%,42% 55%,74% 55%);filter:drop-shadow(0 0 1px #000)}
+#bag .it.hov{background:linear-gradient(90deg,rgba(120,122,118,.62),rgba(120,122,118,.30))}.gun button.hov{color:#fff}.gun.k.hov{background:linear-gradient(90deg,rgba(120,122,118,.50),rgba(120,122,118,.30))}#bag .x.hov{color:var(--y)}
+
+/* the map, the zone clock and the gun list make room for the inventory */
+#hud.inv #br,#hud.inv #slots,#hud.inv #edge,#hud.inv #tags{visibility:hidden}
+
+/* phones held sideways */
+@media (pointer:coarse) and (max-height:520px) and (min-width:561px){
+.top{height:46px;padding:0 max(14px,env(safe-area-inset-left));font-size:18px;line-height:46px;overflow:visible}.top strong{font-size:23px;line-height:45px;margin-right:18px}.top button{padding:0 11px}.top button[aria-current=true]:after{left:11px;right:11px;bottom:5px}
+.play{left:max(14px,env(safe-area-inset-left));top:50px;bottom:8px;width:min(330px,42vw);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;display:flex;flex-direction:column}.play::-webkit-scrollbar{display:none}.play>*{flex:none}
+.play .map,.play .map.sel{height:43px}.play .map span{font-size:20px}.play .map span small{display:none}.play .diff{height:34px}.play .friends{height:40px}.play .go{position:sticky;bottom:0;z-index:2;height:45px;line-height:45px;font-size:27px;margin-top:auto}
+.stats{top:50px;bottom:66px;right:max(14px,env(safe-area-inset-right));width:min(230px,28vw);overflow-y:auto;padding:8px 12px;box-sizing:border-box;scrollbar-width:none}.stats h2{margin:8px 0 2px;font-size:17px;line-height:24px}
+.fit{right:max(14px,env(safe-area-inset-right));bottom:8px;width:min(230px,28vw)}.fit h2{display:none}.fit>div{height:46px}
+.bot{display:none}.page{padding:14px 18px 20px}
+}
+.touch .k-ml,.touch .k-mr{display:none}
+
+/* fingers instead of keys */
+.touch #br{top:8px;right:max(8px,env(safe-area-inset-right));width:104px}.touch #mini canvas{width:104px;height:104px}.touch #kits{display:none}.touch #tr{right:124px;top:8px}
+.touch #foot{width:36vw;left:47%}.touch #speed{left:14px;bottom:auto;top:62px}.touch #prompt i.k{display:none}.touch #prompt{padding-left:.7em}
+.touch #hud.inv~#touch,.touch #hud.inv #foot{display:none!important}.touch #hud.inv #tr,.touch #hud.inv #compass{visibility:hidden}
+#hud:has(#prompt:not([hidden]))~#touch .tu{background:rgba(242,184,34,.34);border-color:#f2b822;color:#fff}
+@media (pointer:coarse) and (max-height:520px) and (min-width:561px){
+#bag{grid-template-columns:1fr 1fr 1.35fr;gap:0 12px;padding:44px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}#bag .w{grid-column:3}#bag section{min-height:0;display:flex;flex-direction:column}#bag section>div{max-height:none;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#bag h3{font-size:18px;line-height:28px;flex:none}#bag .x{top:2px;height:40px;padding:0 10px;right:max(10px,env(safe-area-inset-right));font-size:17px}#bag .x i{display:none}
+.gun{height:88px;min-height:0;flex:none}.gun h4{font-size:17px}.gun>img{width:56%;right:18%}.gun button{min-width:58px;min-height:38px}.gun.k{height:74px;min-height:0}.gun.k>img{right:22%;width:52%}.gun .n{font-size:21px}
+}
