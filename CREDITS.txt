@@ -4,7 +4,7 @@ Third-party work used in this game
 PUBLIC DOMAIN (CC0 1.0)
   Poly Haven (polyhaven.com): buildings, fort, props, furniture, trees, grass, ground, wall and roof scans, sky
   ambientCG (ambientcg.com): surface scans
-  OpenGameArt (opengameart.org) contributors: rifles, pistols, shotgun, ambience, starter motor, car door, crash and effects recordings
+  OpenGameArt (opengameart.org) contributors: rifles, pistols, shotgun, ambience, starter motor, car door, crash and effects recordings, the hand grenade (via zuujis-cc0, CC0)
   FPS Asset Kit (github.com/petroulacl/fps-asset-kit): firearm and footstep recordings
   Mesh2Motion (github.com/Mesh2Motion/mesh2motion-app): rifle, falling and throwing animation clips
   Quaternius Universal Animation Library (quaternius.com): knockdown, get-up, climbing, kneeling and floating animation clips
