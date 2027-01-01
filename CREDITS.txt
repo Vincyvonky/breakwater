@@ -9,6 +9,7 @@ PUBLIC DOMAIN (CC0 1.0)
   Mesh2Motion (github.com/Mesh2Motion/mesh2motion-app): rifle, falling and throwing animation clips
   Quaternius Universal Animation Library (quaternius.com): knockdown, get-up, climbing, kneeling and floating animation clips
   Kenney Input Prompts (kenney.nl): keyboard and mouse prompts
+  Kenney RPG Audio (kenney.nl): knife draws, slices, clicks and latches in the sounds of the balisong
   "FREE Concept Car 006 - public domain (CC0)" by Unity Fan (sketchfab.com/3d-models/free-concept-car-006-public-domain-cc0-a4e19bb6e6394c4a95d4319ef7d265ba): the big off-road car, reworked
 
 FREE FOR ANY USE
