@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>fetch('build.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();let k;try{k=sessionStorage.bwBuild}catch(e){return}if(/^[0-9a-f]{10}$/.test(t)&&t!=='52edbdd03a'&&k!==t){sessionStorage.bwBuild=t;const q=new URLSearchParams(location.search);q.set('b',t);location.replace(location.pathname+'?'+q+location.hash)}}).catch(()=>{})</script>
+<script>fetch('build.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();let k;try{k=sessionStorage.bwBuild}catch(e){return}if(/^[0-9a-f]{10}$/.test(t)&&t!=='fd825b7c65'&&k!==t){sessionStorage.bwBuild=t;const q=new URLSearchParams(location.search);q.set('b',t);location.replace(location.pathname+'?'+q+location.hash)}}).catch(()=>{})</script>
 <meta charset="utf-8">
 <title>Breakwater: Signal Hill</title>
 <meta name="claude:search" content="Breakwater: Signal Hill is a third-person shooter that runs in the browser. Thirty players drop by parachute on an island, search houses for weapons, ride a motorbike or a jeep, and fight inside a closing circle until one is left. A second mode is a two and a half minute fight to hold a radio relay in the port of Porto Lume. Built with three.js and photo-scanned open assets.">
@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/icons.79d89b516b.css">
-<link rel="stylesheet" href="css/game.22defdd262.css">
-<link rel="modulepreload" href="js/app.05f21b8270.js">
-<script>{const B=window.BW={},c=window.caches?caches.open('breakwater-packs').catch(()=>null):Promise.resolve(null);B.ix=fetch('assets/pack.f08bba17b5.json');for(const u of ["assets/a.5da74832fa.bin","assets/b.21dd8fd7a5.bin"])B[u]=c.then(c=>c&&c.match(u)).catch(()=>0).then(r=>r?null:fetch(u))}</script>
+<link rel="stylesheet" href="css/game.447ad17693.css">
+<link rel="modulepreload" href="js/app.b41b7b28d2.js">
+<script>{const B=window.BW={},c=window.caches?caches.open('breakwater-packs').catch(()=>null):Promise.resolve(null);B.ix=fetch('assets/pack.46ad8690f3.json');for(const u of ["assets/a.560f6b3b2c.bin","assets/b.21dd8fd7a5.bin"])B[u]=c.then(c=>c&&c.match(u)).catch(()=>0).then(r=>r?null:fetch(u))}</script>
 </head>
 <body>
 <canvas id="c" tabindex="-1"></canvas>
@@ -62,12 +62,12 @@
   <div class="stick"><i></i></div>
   <button data-k="pause" class="tp">II</button><button data-k="bag" class="tb">Bag</button><button data-k="map" class="tm">Map</button>
   <button data-k="use" class="tu">Use</button><button data-k="swap" class="ts">Swap</button><button data-k="reload" class="tr">Reload</button>
-  <button data-k="fire" class="tf">Fire</button><button data-k="aim" class="ta">Aim</button><button data-k="jump" class="tj">Jump</button><button data-k="crouch" class="tc">Crouch</button><button data-k="prone" class="tz">Prone</button><button data-k="view" class="tv">View</button><button data-k="band" class="th">Heal</button><button data-k="emote" class="te">Emote</button><button data-k="frag" class="tn">Grenade</button>
+  <button data-k="fire" class="tf">Fire</button><button data-k="aim" class="ta">Aim</button><button data-k="jump" class="tj">Jump</button><button data-k="crouch" class="tc">Crouch</button><button data-k="prone" class="tz">Prone</button><button data-k="view" class="tv">View</button><button data-k="band" class="th">Heal</button><button data-k="emote" class="te">Emote</button><button data-k="frag" class="tn">Grenade</button><button data-k="ping" class="tk">Mark</button>
 </div>
 
 <div id="turn"><i></i><b>Turn your phone sideways</b></div>
 <main id="ui"></main>
 <div id="load"><div><h1>Breakwater</h1><p id="lt">Loading</p><div class="bar"><i></i></div></div></div>
-<script type="module" src="js/app.05f21b8270.js"></script>
+<script type="module" src="js/app.b41b7b28d2.js"></script>
 </body>
 </html>
