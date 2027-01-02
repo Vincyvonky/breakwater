@@ -29,6 +29,11 @@ CREATIVE COMMONS ATTRIBUTION 4.0 (creativecommons.org/licenses/by/4.0)
   "Motorcycle" by eriklys (sketchfab.com/3d-models/motorcycle-135b505f55bb4da0b82b8987a34443b2)
   "KTM Dirt Bike" by OCTbuilds (sketchfab.com/3d-models/ktm-dirt-bike-e31415580d7a4a0d95ebd53895566b8f)
 
+
+CREATIVE COMMONS ATTRIBUTION (its authors give no version number; creativecommons.org/licenses/by/4.0)
+  The hands are based on "Reom" from the CharMorph character database (github.com/Upliner/CharMorph-db): base shape by ComplexAce, morphs and textures by Hope.
+    Only the hands are used: cut off, thinned, fitted to every person's arms, skin repainted, gloves painted on.
+
 CREATIVE COMMONS ATTRIBUTION 3.0 (creativecommons.org/licenses/by/3.0)
   game-icons.net: vest icon by Skoll; grenade, bandage, parachute and bullets icons by Lorc; first aid, pills and fuel icons by Delapouite; can icon by Guard13007. Recoloured.
 
